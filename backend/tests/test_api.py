@@ -2,6 +2,7 @@
 
 from fastapi.testclient import TestClient
 
+from app import main
 from app.main import app
 
 client = TestClient(app)
@@ -66,6 +67,17 @@ def test_regions_geojson_is_gzipped_when_client_accepts():
     assert res.json()["type"] == "FeatureCollection"
     plain = client.get("/api/v1/regions", headers={"Accept-Encoding": "identity"})
     assert "content-encoding" not in plain.headers
+
+
+def test_regions_cached_per_level_and_simplify():
+    main._regions_cache.clear()
+    first = client.get("/api/v1/regions", params={"simplify": 0.002})
+    assert ("province", 0.002) in main._regions_cache
+    again = client.get("/api/v1/regions", params={"simplify": 0.002})
+    assert again.content == first.content
+    assert again.headers["content-type"] == "application/json"
+    ward = client.get("/api/v1/regions", params={"level": "ward", "simplify": 0.002}).json()
+    assert len(ward["features"]) == 168
 
 
 def test_regions_bad_level_is_422():

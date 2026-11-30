@@ -1,7 +1,7 @@
 import json
 from typing import Annotated, Literal
 
-from fastapi import Depends, FastAPI, HTTPException, Query
+from fastapi import Depends, FastAPI, HTTPException, Query, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from sqlalchemy import text
@@ -70,13 +70,28 @@ def list_sources(session: SessionDep) -> list[dict]:
     return [dict(r) for r in rows]
 
 
+# shortcut: ranh gioi chi doi khi chay lai scripts/load_regions.py; sau do phai khoi dong lai API.
+_regions_cache: dict[tuple[str, float], bytes] = {}
+
+
 @app.get("/api/v1/regions", tags=["region"])
 def list_regions(
     session: SessionDep,
     level: Literal["province", "ward"] = "province",
     simplify: Annotated[float, Query(ge=0, le=0.01, description="Do don gian hoa (do)")] = 0.001,
-) -> dict:
+) -> Response:
     """GeoJSON ranh gioi tinh (34) hoac phuong/xa TP.HCM (168). Khong chua toa do tram/cell."""
+    key = (level, simplify)
+    if key not in _regions_cache:
+        body = json.dumps(load_regions(session, level, simplify), ensure_ascii=False)
+        if len(_regions_cache) < 16:  # gioi han so gia tri simplify khac nhau duoc giu
+            _regions_cache[key] = body.encode()
+        else:
+            return Response(body, media_type="application/json")
+    return Response(_regions_cache[key], media_type="application/json")
+
+
+def load_regions(session: Session, level: str, simplify: float) -> dict:
     rows = session.execute(
         text(
             "SELECT r.region_code, r.region_name, r.region_level, p.region_code AS parent_code, "

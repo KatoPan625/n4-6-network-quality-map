@@ -534,11 +534,7 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response List Regions Api V1 Regions Get"
-                }
+                "schema": {}
               }
             }
           },
