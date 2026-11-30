@@ -1,0 +1,70 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: postgis/postgis:17-3.5
+        env:
+          POSTGRES_DB: n46
+          POSTGRES_USER: n46
+          POSTGRES_PASSWORD: ci_only_password
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U n46 -d n46"
+          --health-interval 5s --health-timeout 3s --health-retries 20
+    env:
+      DB_NAME: n46
+      DB_USER: n46
+      DB_PASSWORD: ci_only_password
+      DB_HOST: localhost
+      DB_PORT: "5432"
+      PGPASSWORD: ci_only_password
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync
+      - name: Ruff
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+      - name: Schema, ngưỡng
+        run: |
+          psql -h localhost -U n46 -d n46 -v ON_ERROR_STOP=1 -q -f ../db/N4.6_Database_Schema.sql
+          psql -h localhost -U n46 -d n46 -v ON_ERROR_STOP=1 -q -1 -f ../db/N4.6_KPI_Thresholds.sql
+      # GeoJSON ranh giới khoảng 170 MB, tải một lần rồi giữ trong cache
+      - uses: actions/cache@v4
+        with:
+          path: backend/data/raw
+          key: regions-geojson-v1
+      - name: Nạp ranh giới và BE-SAMPLE
+        run: |
+          uv run python scripts/load_regions.py
+          uv run python scripts/load_sample.py
+      - name: Pytest
+        run: uv run pytest -q
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
