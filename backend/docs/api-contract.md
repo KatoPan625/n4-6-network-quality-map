@@ -42,7 +42,10 @@
 | 5 | `GET /api/v1/kpi-values` | Giá trị 1 KPI của mọi vùng ở 1 giờ hoặc 1 ngày (tô màu bản đồ) |
 | 6 | `GET /api/v1/regions/{code}/kpis` | Chuỗi thời gian KPI của 1 vùng (màn hình chi tiết) |
 | 7 | `GET /api/v1/compare` | So sánh 1 KPI giữa 2 mốc |
-| 8 | `POST /api/v1/imports`, `GET /api/v1/exports` | 📝 Dự kiến tuần 12; nhóm chốt phạm vi ở tuần 6 |
+| 8 | `GET /api/v1/exports` | 📝 Dự kiến tuần 12: xuất CSV theo khu vực, KPI, khoảng thời gian; chưa có PDF ở bản 1 (#19) |
+| 9 | Xếp hạng vùng chất lượng kém theo KPI và khoảng thời gian | 📝 Đã chốt làm (#19); tham số và đường dẫn ghi ở mục 6 "Còn mở" |
+
+`POST /api/v1/imports` (nhập file) **không triển khai ở bản 1** (#19): dữ liệu nạp bằng script của Backend (mục 7).
 
 ## 3. Chi tiết và JSON mẫu
 
@@ -151,6 +154,16 @@ Số đo quy mô lab, không phải chỉ tiêu nghiệm thu. API đọc 2 mater
 | 20/11 | Frontend: `partial` tô màu kèm viền nét đứt; `no_positive_traffic` tô xám với chú thích riêng; giữ `simplify=0.001`; bấm TP.HCM thì gọi `level=ward`, không cần endpoint mới | #5, PR #10 |
 | 21/11 | Đạt chấp nhận hợp đồng API bản 1 | Họp nhóm 21/11 |
 | 27/11 | Nguồn mặc định `SIM-4G-2026-10` có dữ liệu 30 ngày (720 giờ) | #6, PR #11 |
+| 02/12 | Không làm nhập file (`POST /imports`) ở bản 1; dữ liệu nạp bằng script Backend | #19 |
+| 02/12 | Xuất báo cáo `GET /exports` dạng CSV theo khu vực, KPI, khoảng thời gian; chưa có PDF ở bản 1 | #19 |
+| 02/12 | Thêm chức năng xếp hạng vùng chất lượng kém theo KPI và khoảng thời gian | #19 |
+| 02/12 | Demo chạy local bằng Docker Compose | #19 |
+| 02/12 | Chỉ tiêu: `/regions` p50 ≤ 17 ms (tỉnh), ≤ 5,7 ms (phường) cùng điều kiện đo 27/11; số liệu API khớp phép tính độc lập | #19 |
+
+### Còn mở (chưa chốt)
+
+- Endpoint xếp hạng vùng kém: đường dẫn, tham số (KPI, cấp, khoảng thời gian, số vùng trả về), cách xếp hạng khi vùng `partial`/`missing`. Backend đề xuất ở tuần 6–7.
+- `GET /exports`: danh sách cột CSV, giới hạn khoảng thời gian một lần xuất. Chốt trước khi làm ở tuần 12.
 
 ## 7. Công cụ kèm theo
 
