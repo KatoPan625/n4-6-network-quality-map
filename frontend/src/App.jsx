@@ -11,7 +11,7 @@ export default function App() {
   const [kpis, setKpis] = useState([])
   const [sources, setSources] = useState([])
   const [selectedKpi, setSelectedKpi] = useState('cssr')
-  const [selectedSource, setSelectedSource] = useState('BE-SAMPLE')
+  const [selectedSource, setSelectedSource] = useState('')
 
   // Trạng thái bộ lọc
   const [level, setLevel] = useState('province') // 'province' | 'ward'
@@ -53,18 +53,19 @@ export default function App() {
           )
         }
 
-        // Ưu tiên chọn nguồn BE-SAMPLE cho Issue #5
-        const beSample = sourceList.find((s) => s.source_code === 'BE-SAMPLE')
-        if (beSample) {
-          setSelectedSource('BE-SAMPLE')
-        } else if (sourceList.length > 0) {
-          setSelectedSource(sourceList[0].source_code)
+        // Tự động chọn nguồn có is_default: true từ API (fallback phần tử đầu tiên)
+        const defaultSource = sourceList.find((s) => s.is_default) || sourceList[0]
+        if (defaultSource) {
+          setSelectedSource(defaultSource.source_code)
+        } else {
+          setLoadingKpi(false)
         }
       })
       .catch((err) => {
         if (!isMounted) return
         console.error('Lỗi khởi tạo:', err)
         setInitError('Không thể kết nối đến Backend: ' + err.message)
+        setLoadingKpi(false)
       })
 
     return () => {

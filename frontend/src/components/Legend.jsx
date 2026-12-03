@@ -42,16 +42,21 @@ export default function Legend({ kpiMeta, periodAt, updatedAt, sourceMeta }) {
         </div>
       </div>
 
-      {/* Nhãn Dữ liệu mô phỏng bắt buộc */}
-      <div className="simulated-badge-box">
-        <span className="simulated-indicator">⚠️</span>
-        <div>
-          <strong className="simulated-text">Dữ liệu mô phỏng</strong>
-          <div className="simulated-subtext">
-            Nguồn: {sourceMeta?.source_code || 'BE-SAMPLE'} ({sourceMeta?.data_nature || 'simulated'})
+      {/* Nhãn dữ liệu mô phỏng (chỉ hiển thị hoặc cảnh báo theo data_nature của nguồn) */}
+      {(!sourceMeta || sourceMeta.data_nature === 'simulated') && (
+        <div className="simulated-badge-box">
+          <span className="simulated-indicator">⚠️</span>
+          <div>
+            <strong className="simulated-text">Dữ liệu mô phỏng</strong>
+            <div className="simulated-subtext">
+              Nguồn:{' '}
+              {sourceMeta
+                ? `${sourceMeta.source_code} (${sourceMeta.data_nature})`
+                : 'Đang tải nguồn dữ liệu...'}
+            </div>
           </div>
         </div>
-      </div>
+      )}
 
       {/* Thang màu và quy ước hiển thị */}
       <div className="legend-items">
