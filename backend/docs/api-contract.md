@@ -121,7 +121,7 @@ Mỗi vùng trả `value_a`, `status_a`, `quality_level_a`, `value_b`, `status_b
 
 | HTTP | Khi nào |
 |---|---|
-| 404 | Không có KPI, vùng hoặc nguồn theo mã; chưa có nguồn mặc định |
+| 404 | Không có KPI, vùng hoặc nguồn theo mã; mã trong `region` không tồn tại ở cấp `level` đang chọn (`/kpi-values`, `/compare`); chưa có nguồn mặc định |
 | 422 | Thiếu tham số; `at`/`from`/`to` sai định dạng, không đúng đầu giờ, hoặc ngoài khoảng dữ liệu của nguồn; `from > to`; `level`/`period_type` không hợp lệ |
 | 503 | Mất kết nối CSDL (`/health/db`) |
 
