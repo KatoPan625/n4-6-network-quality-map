@@ -4,6 +4,12 @@ import MapView from './components/MapView'
 import Legend from './components/Legend'
 import RegionModal from './components/RegionModal'
 import { fetchKpis, fetchSources, fetchRegions, fetchKpiValues } from './api/client'
+import {
+  getSourceTimeBounds,
+  getDefaultAtForSource,
+  isAtWithinBounds,
+  clampAtToBounds,
+} from './utils/timeRange'
 import './App.css'
 
 export default function App() {
@@ -16,7 +22,7 @@ export default function App() {
   // Trạng thái bộ lọc
   const [level, setLevel] = useState('province') // 'province' | 'ward'
   const [periodType, setPeriodType] = useState('hour') // 'hour' | 'day'
-  const [at, setAt] = useState('2026-10-02T10:00') // Mốc thời gian mẫu
+  const [at, setAt] = useState('') // Khởi tạo theo nguồn mặc định từ API
 
   // Dữ liệu hiển thị bản đồ & trạng thái tải/lỗi tách riêng
   const [geoJsonState, setGeoJsonState] = useState({ level: null, data: null })
@@ -35,6 +41,13 @@ export default function App() {
   const isLoading = loadingGeoJson || loadingKpi
   const geoJsonData = geoJsonState.level === level ? geoJsonState.data : null
   const errorMessages = [initError, geoJsonError, kpiError].filter(Boolean)
+
+  // Nguồn dữ liệu hiện tại & biên thời gian [period_from, period_to)
+  const currentSourceMeta = useMemo(() => {
+    return sources.find((s) => s.source_code === selectedSource) || kpiResponse?.source
+  }, [sources, selectedSource, kpiResponse])
+
+  const timeBounds = useMemo(() => getSourceTimeBounds(currentSourceMeta), [currentSourceMeta])
 
   // 1. Tải danh mục KPI và danh sách Nguồn khi khởi động
   useEffect(() => {
@@ -57,6 +70,10 @@ export default function App() {
         const defaultSource = sourceList.find((s) => s.is_default) || sourceList[0]
         if (defaultSource) {
           setSelectedSource(defaultSource.source_code)
+          setAt((prevAt) => {
+            if (prevAt) return prevAt
+            return getDefaultAtForSource(defaultSource, 'hour')
+          })
         } else {
           setLoadingKpi(false)
         }
@@ -172,12 +189,7 @@ export default function App() {
     return latest
   }, [kpiResponse])
 
-  // Nguồn dữ liệu hiện tại
-  const currentSourceMeta = useMemo(() => {
-    return sources.find((s) => s.source_code === selectedSource) || kpiResponse?.source
-  }, [sources, selectedSource, kpiResponse])
-
-  // Handlers cập nhật bộ lọc kèm trạng thái loading/lỗi tương ứng
+  // Handlers cập nhật bộ lọc kèm trạng thái loading/lỗi và giới hạn thời gian
   const handleChangeLevel = (newLevel) => {
     if (newLevel === level) return
     setLevel(newLevel)
@@ -194,26 +206,43 @@ export default function App() {
   }
 
   const handleChangePeriodType = (newType) => {
+    if (newType === periodType) return
     setPeriodType(newType)
     setLoadingKpi(true)
     setKpiError(null)
-    if (newType === 'day' && at.includes('T')) {
-      setAt(at.substring(0, 10))
-    } else if (newType === 'hour' && !at.includes('T')) {
-      setAt(`${at}T10:00`)
+
+    if (!at) {
+      setAt(getDefaultAtForSource(currentSourceMeta, newType))
+      return
     }
+
+    const nextRaw =
+      newType === 'day'
+        ? at.substring(0, 10)
+        : at.includes('T')
+          ? at
+          : `${at.substring(0, 10)}T20:00`
+    setAt(clampAtToBounds(nextRaw, timeBounds, newType))
   }
 
   const handleChangeAt = (newAt) => {
-    setAt(newAt)
+    const clampedAt = clampAtToBounds(newAt, timeBounds, periodType)
+    setAt(clampedAt)
     setLoadingKpi(true)
     setKpiError(null)
   }
 
-  const handleChangeSource = (newSource) => {
-    setSelectedSource(newSource)
+  const handleChangeSource = (newSourceCode) => {
+    setSelectedSource(newSourceCode)
     setLoadingKpi(true)
     setKpiError(null)
+
+    const nextSourceMeta = sources.find((s) => s.source_code === newSourceCode)
+    const nextBounds = getSourceTimeBounds(nextSourceMeta)
+    if (nextBounds && !isAtWithinBounds(at, nextBounds, periodType)) {
+      // Mốc thời gian hiện tại nằm ngoài khoảng của nguồn mới -> đưa về mốc ban đầu hợp lệ
+      setAt(getDefaultAtForSource(nextSourceMeta, periodType))
+    }
   }
 
   const handleDismissErrors = () => {
@@ -235,6 +264,7 @@ export default function App() {
         onChangePeriodType={handleChangePeriodType}
         at={at}
         onChangeAt={handleChangeAt}
+        timeBounds={timeBounds}
         sources={sources}
         selectedSource={selectedSource}
         onChangeSource={handleChangeSource}

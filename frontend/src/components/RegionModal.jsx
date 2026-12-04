@@ -97,7 +97,7 @@ export default function RegionModal({
             backgroundColor: 'rgba(37, 99, 235, 0.1)',
             fill: true,
             tension: 0.25,
-            pointRadius: series.length > 30 ? 2 : 4,
+            pointRadius: series.length > 100 ? 0 : series.length > 30 ? 2 : 4,
             pointHoverRadius: 6,
             spanGaps: false, // Ngắt quãng nếu value là null (missing)
           },

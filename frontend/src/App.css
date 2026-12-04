@@ -125,8 +125,13 @@
   cursor: pointer;
 }
 
-.stepper-btn:hover {
+.stepper-btn:hover:not(:disabled) {
   background: #334155;
+}
+
+.stepper-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
 }
 
 .filter-input-date {
