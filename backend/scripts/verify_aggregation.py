@@ -2,7 +2,8 @@
 
 Tinh lai bang Python theo cong thuc mentor: KPI chat luong = sum(KPI_cell * traffic_cell) / sum(traffic_cell)
 (chi cell co traffic > 0), traffic = cong tong; trang thai ok/partial/missing, reason no_positive_traffic,
-muc chat luong theo kpi_thresholds. So voi /api/v1/kpi-values cho MOI vung cua cap da chon.
+muc chat luong theo kpi_thresholds. So voi /api/v1/kpi-values cho MOI vung cua cap da chon,
+/api/v1/compare (2 moc, delta = B - A) va /api/v1/regions/{code}/kpis (chuoi thoi gian cua 1 vung).
 
 Khong can server: goi API qua TestClient. Can CSDL da nap du lieu (load_sample.py, generate_simulation.py).
 Chay: uv run python scripts/verify_aggregation.py   (thoat ma 1 neu co sai lech)
@@ -34,6 +35,28 @@ CASES = [
     ("SIM-4G-2026-10", "province", "2026-10-15T20:00", "hour"),
     ("SIM-4G-2026-10", "ward", "2026-10-15", "day"),
 ]
+
+# /compare: (nguon, cap, moc A, moc B, period_type)
+COMPARE_CASES = [
+    ("BE-SAMPLE", "ward", "2026-10-01", "2026-10-02", "day"),
+    ("BE-SAMPLE", "province", "2026-10-02T10:00", "2026-10-02T20:00", "hour"),
+    ("SIM-4G-2026-10", "ward", "2026-10-14T20:00", "2026-10-15T20:00", "hour"),
+]
+# /regions/{code}/kpis: (nguon, ma vung, from, to, period_type)
+SERIES_CASES = [
+    ("BE-SAMPLE", "25760", "2026-10-02T18:00", "2026-10-02T22:00", "hour"),
+    ("BE-SAMPLE", "79", "2026-10-01", "2026-10-03", "day"),
+    ("SIM-4G-2026-10", "25750", "2026-10-15T19:00", "2026-10-15T23:00", "hour"),
+]
+
+
+def same(field: str, got, want) -> bool:
+    """value/delta so voi sai so TOL; truong khac so bang."""
+    if field.startswith(("value", "delta")):
+        if got is None or want is None:
+            return got is None and want is None
+        return abs(float(got) - float(want)) <= TOL
+    return got == want
 
 
 def window(at: str, period_type: str) -> tuple[datetime, datetime, int]:
@@ -167,14 +190,91 @@ def compare(client, conn, source, level, at, period_type) -> list[str]:
                 continue
             for field, w in want.items():
                 g = got.get(field)
-                same = (
-                    (w is None and g is None)
-                    or (w is not None and g is not None and abs(float(w) - float(g)) <= TOL)
-                    if field == "value"
-                    else g == w
-                )
-                if not same:
+                if not same(field, g, w):
                     errors.append(f"{kpi} {code} {field}: API={g!r}, tinh tay={w!r}")
+    return errors
+
+
+def compare_two(client, conn, source, level, a, b, period_type) -> list[str]:
+    """Doi chieu /compare: value/status/quality_level cua tung moc va delta = B - A."""
+    exp_a = expected(conn, source, level, a, period_type)
+    exp_b = expected(conn, source, level, b, period_type)
+    errors = []
+    for kpi in sorted({k for _, k in exp_a}):
+        res = client.get(
+            "/api/v1/compare",
+            params={
+                "kpi": kpi,
+                "a": a,
+                "b": b,
+                "level": level,
+                "period_type": period_type,
+                "source": source,
+            },
+        )
+        if res.status_code != 200:
+            errors.append(f"{kpi}: HTTP {res.status_code} {res.text[:200]}")
+            continue
+        items = {i["region_code"]: i for i in res.json()["items"]}
+        for (code, k), wa in exp_a.items():
+            if k != kpi:
+                continue
+            got = items.get(code)
+            if got is None:
+                errors.append(f"{kpi} {code}: API khong tra vung nay")
+                continue
+            wb = exp_b[(code, k)]
+            both = wa["value"] is not None and wb["value"] is not None
+            want = {"delta": round(wb["value"] - wa["value"], 4) if both else None}
+            for side, w in (("a", wa), ("b", wb)):
+                for field in ("value", "status", "quality_level"):
+                    want[f"{field}_{side}"] = w[field]
+            for field, w in want.items():
+                if not same(field, got.get(field), w):
+                    errors.append(f"{kpi} {code} {field}: API={got.get(field)!r}, tinh tay={w!r}")
+    return errors
+
+
+def steps(lo: str, hi: str, period_type: str) -> list[str]:
+    """Cac moc tu lo den hi (ke ca hi), cung dinh dang tham so 'at'."""
+    if period_type == "day":
+        d, last = date.fromisoformat(lo), date.fromisoformat(hi)
+        return [(d + timedelta(days=i)).isoformat() for i in range((last - d).days + 1)]
+    t, last = datetime.fromisoformat(lo), datetime.fromisoformat(hi)
+    n = int((last - t) / timedelta(hours=1)) + 1
+    return [(t + timedelta(hours=i)).strftime("%Y-%m-%dT%H:%M") for i in range(n)]
+
+
+def compare_series(client, conn, source, region_code, lo, hi, period_type) -> list[str]:
+    """Doi chieu /regions/{code}/kpis: moi KPI phai co du moc va moi diem khop phep tinh tay."""
+    res = client.get(
+        f"/api/v1/regions/{region_code}/kpis",
+        params={"from": lo, "to": hi, "period_type": period_type, "source": source},
+    )
+    if res.status_code != 200:
+        return [f"HTTP {res.status_code} {res.text[:200]}"]
+    body = res.json()
+    errors = []
+    got = {}  # (kpi, moc) -> diem
+    for k in body["kpis"]:
+        for point in k["series"]:
+            at = point["at"]
+            if period_type == "hour":
+                at = datetime.fromisoformat(at).astimezone(VN).strftime("%Y-%m-%dT%H:%M")
+            got[(k["kpi_code"], at)] = point
+    for at in steps(lo, hi, period_type):
+        exp = expected(conn, source, body["region_level"], at, period_type)
+        for (code, kpi), want in exp.items():
+            if code != region_code:
+                continue
+            point = got.pop((kpi, at), None)
+            if point is None:
+                errors.append(f"{kpi} {at}: API thieu diem nay")
+                continue
+            for field, w in want.items():
+                if not same(field, point.get(field), w):
+                    errors.append(f"{kpi} {at} {field}: API={point.get(field)!r}, tinh tay={w!r}")
+    errors += [f"{kpi} {at}: API tra diem ngoai khoang" for kpi, at in got]
     return errors
 
 
@@ -183,9 +283,15 @@ def main() -> int:
     client = TestClient(app)
     failed = 0
     with psycopg.connect(dsn) as conn:
-        for case in CASES:
-            errs = compare(client, conn, *case)
-            print(f"{'DAT ' if not errs else 'SAI '} {' | '.join(case)}: {len(errs)} sai lech")
+        checks = (
+            [("/kpi-values", compare, c) for c in CASES]
+            + [("/compare", compare_two, c) for c in COMPARE_CASES]
+            + [("/regions/{code}/kpis", compare_series, c) for c in SERIES_CASES]
+        )
+        for path, check, case in checks:
+            errs = check(client, conn, *case)
+            label = f"{path} {' | '.join(case)}"
+            print(f"{'DAT ' if not errs else 'SAI '} {label}: {len(errs)} sai lech")
             for e in errs[:10]:
                 print("   ", e)
             failed += bool(errs)
