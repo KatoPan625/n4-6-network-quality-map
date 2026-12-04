@@ -20,12 +20,13 @@ export default function RegionModal({
 
   const regionCode = region?.properties?.region_code
   const regionName = region?.properties?.region_name
-  const sourceCode = currentSource || 'BE-SAMPLE'
+  const sourceCode = currentSource || ''
   const requestKey = regionCode ? `${regionCode}|${selectedKpi}|${periodType}|${sourceCode}` : null
 
   const loading = Boolean(requestKey) && fetchResult.key !== requestKey
   const error = fetchResult.key === requestKey ? fetchResult.error : null
   const chartData = fetchResult.key === requestKey ? fetchResult.data : null
+  const displaySourceCode = sourceCode || chartData?.source?.source_code || 'Nguồn mặc định'
 
   const currentKpiObj = kpiList.find((k) => k.kpi_code === selectedKpi)
 
@@ -96,7 +97,7 @@ export default function RegionModal({
             backgroundColor: 'rgba(37, 99, 235, 0.1)',
             fill: true,
             tension: 0.25,
-            pointRadius: series.length > 30 ? 2 : 4,
+            pointRadius: series.length > 100 ? 0 : series.length > 30 ? 2 : 4,
             pointHoverRadius: 6,
             spanGaps: false, // Ngắt quãng nếu value là null (missing)
           },
@@ -224,7 +225,7 @@ export default function RegionModal({
 
         <div className="modal-footer">
           <div className="modal-info">
-            * Nguồn dữ liệu: <strong>{sourceCode}</strong> (Dữ liệu mô phỏng di động 4G)
+            * Nguồn dữ liệu: <strong>{displaySourceCode}</strong> (Dữ liệu mô phỏng di động 4G)
           </div>
           <button className="btn-secondary" onClick={onClose}>
             Đóng

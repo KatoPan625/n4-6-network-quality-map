@@ -1,4 +1,5 @@
 import React from 'react'
+import { isAtWithinBounds, stepAtValue } from '../utils/timeRange'
 
 export default function FilterBar({
   kpis,
@@ -10,28 +11,28 @@ export default function FilterBar({
   onChangePeriodType,
   at,
   onChangeAt,
+  timeBounds,
   sources,
   selectedSource,
   onChangeSource,
   loading,
 }) {
-  // Điều hướng thời gian tới/lùi 1 bước (tách chuỗi trực tiếp để tránh lệch múi giờ)
+  const prevAt = at ? stepAtValue(at, periodType, -1) : ''
+  const nextAt = at ? stepAtValue(at, periodType, 1) : ''
+
+  const canStepBack = Boolean(at && timeBounds && isAtWithinBounds(prevAt, timeBounds, periodType))
+  const canStepForward = Boolean(at && timeBounds && isAtWithinBounds(nextAt, timeBounds, periodType))
+
+  const minInput = timeBounds ? (periodType === 'day' ? timeBounds.minDay : timeBounds.minHour) : undefined
+  const maxInput = timeBounds ? (periodType === 'day' ? timeBounds.maxDay : timeBounds.maxHour) : undefined
+
+  // Điều hướng thời gian tới/lùi 1 bước có kiểm tra biên [period_from, period_to)
   const handleStepTime = (delta) => {
-    const [y, m, d] = at.substring(0, 10).split('-').map(Number)
-    if (periodType === 'day') {
-      const currentDate = new Date(y, m - 1, d + delta)
-      const ny = currentDate.getFullYear()
-      const nm = String(currentDate.getMonth() + 1).padStart(2, '0')
-      const nd = String(currentDate.getDate()).padStart(2, '0')
-      onChangeAt(`${ny}-${nm}-${nd}`)
-    } else {
-      const hourPart = Number(at.substring(11, 13)) || 0
-      const currentDate = new Date(y, m - 1, d, hourPart + delta)
-      const ny = currentDate.getFullYear()
-      const nm = String(currentDate.getMonth() + 1).padStart(2, '0')
-      const nd = String(currentDate.getDate()).padStart(2, '0')
-      const nh = String(currentDate.getHours()).padStart(2, '0')
-      onChangeAt(`${ny}-${nm}-${nd}T${nh}:00`)
+    if (delta < 0 && !canStepBack) return
+    if (delta > 0 && !canStepForward) return
+    const targetAt = delta < 0 ? prevAt : nextAt
+    if (targetAt) {
+      onChangeAt(targetAt)
     }
   }
 
@@ -104,18 +105,24 @@ export default function FilterBar({
             <button
               className="stepper-btn"
               onClick={() => handleStepTime(-1)}
-              title="Lùi 1 mốc"
+              disabled={!canStepBack}
+              title={canStepBack ? 'Lùi 1 mốc' : 'Đã đến mốc đầu tiên của nguồn'}
             >
               ◀
             </button>
             <input
               type={periodType === 'day' ? 'date' : 'datetime-local'}
               className="filter-input-date"
-              value={periodType === 'day' ? at.substring(0, 10) : at.substring(0, 16)}
+              value={at ? (periodType === 'day' ? at.substring(0, 10) : at.substring(0, 16)) : ''}
+              min={minInput}
+              max={maxInput}
               step={periodType === 'hour' ? 3600 : undefined}
               onChange={(e) => {
                 const val = e.target.value
                 if (!val) return
+                const year = Number(val.slice(0, 4))
+                if (Number.isNaN(year) || year < 1900) return
+
                 if (periodType === 'day') {
                   onChangeAt(val)
                 } else {
@@ -128,7 +135,8 @@ export default function FilterBar({
             <button
               className="stepper-btn"
               onClick={() => handleStepTime(1)}
-              title="Tiến 1 mốc"
+              disabled={!canStepForward}
+              title={canStepForward ? 'Tiến 1 mốc' : 'Đã đến mốc cuối cùng của nguồn'}
             >
               ▶
             </button>

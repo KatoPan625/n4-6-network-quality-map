@@ -34,19 +34,19 @@ export async function fetchRegions(level = 'province', simplify = 0.001) {
 }
 
 export async function fetchKpiValues({
-  kpi = 'cssr',
-  at = '2026-10-02T10:00',
+  kpi,
+  at,
   level = 'province',
   periodType = 'hour',
-  source = 'BE-SAMPLE',
+  source,
 }) {
   const params = new URLSearchParams({
     kpi,
     at,
     level,
     period_type: periodType,
-    source,
   })
+  if (source) params.set('source', source)
 
   const res = await fetch(`${BASE_URL}/api/v1/kpi-values?${params.toString()}`)
   if (!res.ok) {
@@ -60,14 +60,14 @@ export async function fetchRegionKpis({
   regionCode,
   kpi = null,
   periodType = 'hour',
-  source = 'BE-SAMPLE',
+  source,
   from = null,
   to = null,
 }) {
   const params = new URLSearchParams({
     period_type: periodType,
-    source,
   })
+  if (source) params.set('source', source)
   if (kpi) params.append('kpi', kpi)
   if (from) params.append('from', from)
   if (to) params.append('to', to)
