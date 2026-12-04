@@ -101,6 +101,47 @@ def test_region_filter():
     assert [i["region_code"] for i in items.json()["items"]] == [POOR_WARD]
 
 
+def test_region_filter_valid_returns_200():
+    day_a = (CASE_HOUR.date() - timedelta(days=1)).isoformat()
+    res_kpi = get("/api/v1/kpi-values", kpi="cssr", level="province", at=HOUR, region=["79"])
+    assert res_kpi.status_code == 200
+    assert [i["region_code"] for i in res_kpi.json()["items"]] == ["79"]
+
+    res_cmp = get("/api/v1/compare", kpi="cssr", level="ward", a=day_a, b=DAY, region=[POOR_WARD])
+    assert res_cmp.status_code == 200
+    assert [i["region_code"] for i in res_cmp.json()["items"]] == [POOR_WARD]
+
+
+def test_region_filter_nonexistent_is_404():
+    day_a = (CASE_HOUR.date() - timedelta(days=1)).isoformat()
+    res_kpi = get(
+        "/api/v1/kpi-values", kpi="cssr", level="province", at=HOUR, region=["79", "KHONG-CO"]
+    )
+    assert res_kpi.status_code == 404
+    assert res_kpi.json()["detail"] == "Vung khong ton tai o cap province: KHONG-CO"
+
+    res_cmp = get("/api/v1/compare", kpi="cssr", level="ward", a=day_a, b=DAY, region=["KHONG-CO"])
+    assert res_cmp.status_code == 404
+    assert res_cmp.json()["detail"] == "Vung khong ton tai o cap ward: KHONG-CO"
+
+
+def test_region_filter_wrong_level_is_404():
+    day_a = (CASE_HOUR.date() - timedelta(days=1)).isoformat()
+    res_kpi = get(
+        "/api/v1/kpi-values",
+        kpi="cssr",
+        level="province",
+        at=HOUR,
+        region=[POOR_WARD, "KHONG-CO"],
+    )
+    assert res_kpi.status_code == 404
+    assert res_kpi.json()["detail"] == f"Vung khong ton tai o cap province: {POOR_WARD}, KHONG-CO"
+
+    res_cmp = get("/api/v1/compare", kpi="cssr", level="ward", a=day_a, b=DAY, region=["79"])
+    assert res_cmp.status_code == 404
+    assert res_cmp.json()["detail"] == "Vung khong ton tai o cap ward: 79"
+
+
 def test_default_source_is_sim_4g():
     res = client.get("/api/v1/kpi-values", params={"kpi": "cssr", "at": HOUR})
     assert res.json()["source"]["source_code"] == "SIM-4G-2026-10"

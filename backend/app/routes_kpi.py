@@ -39,6 +39,27 @@ def region_filter(col: str = "region_code") -> str:
     return f"(CAST(:regions AS text[]) IS NULL OR {col} = ANY(:regions))"
 
 
+def check_regions(session: Session, codes: list[str] | None, level: Level) -> None:
+    """Bao 404 neu co ma trong region khong ton tai o cap level dang chon."""
+    if not codes:
+        return
+    found = set(
+        session.execute(
+            text(
+                "SELECT region_code FROM regions "
+                "WHERE region_level = :lvl AND region_code = ANY(:codes)"
+            ),
+            {"lvl": level, "codes": codes},
+        ).scalars()
+    )
+    missing = [c for c in dict.fromkeys(codes) if c not in found]
+    if missing:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Vung khong ton tai o cap {level}: {', '.join(missing)}",
+        )
+
+
 def get_kpi(session: Session, code: str) -> dict:
     row = (
         session.execute(
@@ -122,6 +143,7 @@ def kpi_values(
     k = get_kpi(session, kpi)
     s = get_source(session, source)
     moment = parse_at(period_type, at, s)
+    check_regions(session, region, level)
     view, tcol, extra = MV[period_type]
     rows = session.execute(
         text(
@@ -209,6 +231,7 @@ def compare(
     k = get_kpi(session, kpi)
     s = get_source(session, source)
     at_a, at_b = parse_at(period_type, a, s), parse_at(period_type, b, s)
+    check_regions(session, region, level)
     view, tcol, _ = MV[period_type]
     rows = session.execute(
         text(
