@@ -1,6 +1,7 @@
 # N4.6 – Hợp đồng API
 
-- Người soạn: An (Backend). Cập nhật: 19/11/2026. Trạng thái: **NHÁP**, chốt ở buổi họp 21/11.
+- Người soạn: An (Backend). Cập nhật: 30/11/2026. Trạng thái: **Bản 1**, Đạt chấp nhận ở buổi họp 21/11. Thay đổi sau bản 1 ghi ở mục 6.
+- Thiết kế Backend (kiến trúc, CSDL, vận hành): `docs/backend-design.md`.
 - Dựa trên schema `db/N4.6_Database_Schema.sql` (thiết kế: `docs/SCHEMA.md`): mạng di động 4G, KPI theo cell, tổng hợp lên tỉnh/phường, theo giờ/ngày.
 - Swagger: chạy backend rồi mở `http://localhost:8000/docs`. Đặc tả máy đọc: `docs/openapi.json`.
 
@@ -41,11 +42,14 @@
 | 5 | `GET /api/v1/kpi-values` | Giá trị 1 KPI của mọi vùng ở 1 giờ hoặc 1 ngày (tô màu bản đồ) |
 | 6 | `GET /api/v1/regions/{code}/kpis` | Chuỗi thời gian KPI của 1 vùng (màn hình chi tiết) |
 | 7 | `GET /api/v1/compare` | So sánh 1 KPI giữa 2 mốc |
-| 8 | `POST /api/v1/imports`, `GET /api/v1/exports` | 📝 Tuần 12 |
+| 8 | `GET /api/v1/exports` | 📝 Dự kiến tuần 12: xuất CSV theo khu vực, KPI, khoảng thời gian; chưa có PDF ở bản 1 (#19) |
+| 9 | Xếp hạng vùng chất lượng kém theo KPI và khoảng thời gian | 📝 Đã chốt làm (#19); tham số và đường dẫn ghi ở mục 6 "Còn mở" |
+
+`POST /api/v1/imports` (nhập file) **không triển khai ở bản 1** (#19): dữ liệu nạp bằng script của Backend (mục 7).
 
 ## 3. Chi tiết và JSON mẫu
 
-JSON mẫu lấy từ nguồn thử `BE-SAMPLE` (giá trị giả lập, chỉ để test).
+JSON mẫu lấy từ nguồn thử `BE-SAMPLE` vì nguồn này có các ca kiểm thử cố định (`partial`, `no_positive_traffic`, phường kém). Gọi không có `source` thì API dùng nguồn mặc định `SIM-4G-2026-10`, cấu trúc phản hồi giống hệt.
 
 ### 3.1 `GET /api/v1/kpis`
 ```json
@@ -87,17 +91,17 @@ Ví dụ: `/api/v1/kpi-values?kpi=cssr&level=ward&at=2026-10-02T20:00&source=BE-
   "period": {"type": "hour", "at": "2026-10-02T20:00:00+07:00"},
   "items": [
     {"region_code": "25747", "region_name": "Phường Thủ Dầu Một", "value": 97.9275, "status": "partial",
-     "quality_level": null, "threshold_type": null, "cells_reported": 1, "cells_total": 2,
-     "updated_at": "2026-11-19T10:54:42+07:00", "reason": null},
+     "quality_level": "medium", "threshold_type": "team_proposed", "cells_reported": 1, "cells_total": 2,
+     "updated_at": "2026-11-19T11:04:36+07:00", "reason": null},
     {"region_code": "25750", "region_name": "Phường Phú Lợi", "value": null, "status": "ok",
      "quality_level": null, "threshold_type": null, "cells_reported": 2, "cells_total": 2,
-     "updated_at": "2026-11-19T10:54:42+07:00", "reason": "no_positive_traffic"}
+     "updated_at": "2026-11-19T11:04:36+07:00", "reason": "no_positive_traffic"}
   ]
 }
 ```
 - Mọi vùng của cấp đó đều có trong `items`.
 - `period_type=day` (`at=2026-10-02`) thêm `cell_hours_reported`, `cell_hours_expected`; `status` theo ngày tính trên số cell-giờ.
-- `quality_level` đang `null` vì bảng ngưỡng chưa có số; khi nạp ngưỡng và refresh, API tự trả mà không sửa code.
+- `quality_level` lấy từ bảng ngưỡng `team_proposed` (PR #8). Vùng `partial` vẫn được phân loại; vùng có `value: null` thì `quality_level: null`. Sửa ngưỡng chỉ cần cập nhật bảng và refresh, không sửa code.
 - Frontend ghép `items` với `/regions` qua `region_code`, không tải lại ranh giới mỗi lần đổi bộ lọc.
 
 ### 3.5 `GET /api/v1/regions/{code}/kpis`
@@ -106,7 +110,7 @@ Tham số: `kpi`, `period_type` (`day` mặc định), `from`, `to` (cùng đị
 {"region_code": "25760", "region_name": "Phường Bình Dương", "region_level": "ward", "parent_code": "79",
  "source": {"...": "..."}, "period_type": "day",
  "kpis": [{"kpi_code": "cssr", "kpi_name": "...", "unit": "%", "series": [
-   {"at": "2026-10-01", "value": 93.52, "status": "ok", "quality_level": null, "threshold_type": null,
+   {"at": "2026-10-01", "value": 93.52, "status": "ok", "quality_level": "poor", "threshold_type": "team_proposed",
     "cells_reported": 2, "cells_total": 2, "cell_hours_reported": 48, "cell_hours_expected": 48,
     "updated_at": "...", "reason": null}]}]}
 ```
@@ -125,27 +129,44 @@ Mỗi vùng trả `value_a`, `status_a`, `quality_level_a`, `value_b`, `status_b
 | 422 | Thiếu tham số; `at`/`from`/`to` sai định dạng, không đúng đầu giờ, hoặc ngoài khoảng dữ liệu của nguồn; `from > to`; `level`/`period_type` không hợp lệ |
 | 503 | Mất kết nối CSDL (`/health/db`) |
 
-## 5. Hiệu năng (đo 19/11/2026, máy local, 1 client, `scripts/bench_api.py`)
+## 5. Hiệu năng (đo 27/11/2026 trên `SIM-4G-2026-10`, máy local, 1 client, 100 lần, đã bật gzip, `scripts/bench_api.py`)
 
 | Endpoint | p50 | p95 |
 |---|---:|---:|
-| `/regions` (34 tỉnh) | 139 ms | 172 ms |
-| `/regions?level=ward` | 176 ms | 199 ms |
-| `/kpi-values` (giờ, 168 phường) | 9 ms | 10 ms |
-| `/regions/79/kpis` (72 giờ × 4 KPI) | 11 ms | 12 ms |
-| `/compare` (ngày, 34 tỉnh) | 7 ms | 8 ms |
+| `/regions` (34 tỉnh) | 126 ms | 144 ms |
+| `/regions?level=ward` (168 phường) | 149 ms | 161 ms |
+| `/kpi-values` (giờ, 168 phường) | 6,5 ms | 7,6 ms |
+| `/kpi-values` (ngày, 168 phường) | 6,3 ms | 7,2 ms |
+| `/regions/79/kpis` (720 giờ × 4 KPI) | 38 ms | 42 ms |
+| `/regions/79/kpis` (30 ngày × 4 KPI) | 6,0 ms | 7,6 ms |
+| `/compare` (ngày, 34 tỉnh) | 5,1 ms | 5,7 ms |
 
-API đọc 2 materialized view `mv_region_kpi`, `mv_region_kpi_daily`. Sau mỗi lần nạp dữ liệu hoặc ngưỡng phải chạy `db/N4.6_Refresh_Materialized_Views.sql`, nếu không API trả số cũ.
+Từ 30/11, `/regions` giữ GeoJSON đã đơn giản hóa trong bộ nhớ sau lần gọi đầu: đo lại p50 còn 17 ms (tỉnh) và 5,7 ms (phường). Chạy lại `load_regions.py` thì phải khởi động lại API.
 
-## 6. Câu hỏi cần thống nhất ngày 21/11
+Số đo quy mô lab, không phải chỉ tiêu nghiệm thu. API đọc 2 materialized view `mv_region_kpi`, `mv_region_kpi_daily`. Sau mỗi lần nạp dữ liệu hoặc ngưỡng phải chạy `db/N4.6_Refresh_Materialized_Views.sql`, nếu không API trả số cũ (`load_sample.py` và `generate_simulation.py` tự refresh).
 
-1. **Đức:** cách hiển thị `partial` (tô màu kèm viền nét đứt) và `reason: "no_positive_traffic"` có ổn không? Ranh giới nặng khoảng 425 KB; có cần `simplify` lớn hơn không?
-2. **Đức:** bản đồ tỉnh bấm vào TP.HCM thì gọi `/regions?level=ward` và `/kpi-values?level=ward`. Có cần endpoint khác không?
-3. **Vũ:** sinh dữ liệu `SIM-4G-2026-10` trực tiếp vào `cell_kpi_values` (mỗi cell × KPI × giờ một dòng), mã cell không lộ vị trí; xem `scripts/load_sample.py` làm mẫu.
-4. **Cả nhóm:** số ngưỡng tốt/trung bình/kém cho 3 KPI chất lượng (`team_proposed`).
+## 6. Quyết định đã chốt và thay đổi
+
+| Ngày | Nội dung | Căn cứ |
+|---|---|---|
+| 20/11 | Ngưỡng `team_proposed` cho `cssr`, `service_drop_all`, `user_throughput`; KPI càng thấp càng tốt dùng biên "≤" | #4, PR #8 |
+| 20/11 | Bật gzip cho phản hồi ≥ 1 KB (ranh giới tỉnh 425 → 126 KB) | #5, PR #9 |
+| 20/11 | Frontend: `partial` tô màu kèm viền nét đứt; `no_positive_traffic` tô xám với chú thích riêng; giữ `simplify=0.001`; bấm TP.HCM thì gọi `level=ward`, không cần endpoint mới | #5, PR #10 |
+| 21/11 | Đạt chấp nhận hợp đồng API bản 1 | Họp nhóm 21/11 |
+| 27/11 | Nguồn mặc định `SIM-4G-2026-10` có dữ liệu 30 ngày (720 giờ) | #6, PR #11 |
+| 02/12 | Không làm nhập file (`POST /imports`) ở bản 1; dữ liệu nạp bằng script Backend | #19 |
+| 02/12 | Xuất báo cáo `GET /exports` dạng CSV theo khu vực, KPI, khoảng thời gian; chưa có PDF ở bản 1 | #19 |
+| 02/12 | Thêm chức năng xếp hạng vùng chất lượng kém theo KPI và khoảng thời gian | #19 |
+| 02/12 | Demo chạy local bằng Docker Compose | #19 |
+| 02/12 | Chỉ tiêu: `/regions` p50 ≤ 17 ms (tỉnh), ≤ 5,7 ms (phường) cùng điều kiện đo 27/11; số liệu API khớp phép tính độc lập | #19 |
+
+### Còn mở (chưa chốt)
+
+- Endpoint xếp hạng vùng kém: đường dẫn, tham số (KPI, cấp, khoảng thời gian, số vùng trả về), cách xếp hạng khi vùng `partial`/`missing`. Backend đề xuất ở tuần 6–7.
+- `GET /exports`: danh sách cột CSV, giới hạn khoảng thời gian một lần xuất. Chốt trước khi làm ở tuần 12.
 
 ## 7. Công cụ kèm theo
 
-- Nạp dữ liệu: `uv run python scripts/load_regions.py` (ranh giới) rồi `uv run python scripts/load_sample.py` (BE-SAMPLE và refresh MV).
-- `bruno/`: 11 request mẫu có test, chạy `npx @usebruno/cli run --env local` trong thư mục `bruno`.
-- `scripts/bench_api.py`: đo p50/p95 ở quy mô lab, chỉ là baseline.
+- Nạp dữ liệu: `uv run python scripts/load_regions.py` (ranh giới), `uv run python scripts/load_sample.py` (BE-SAMPLE, dùng cho pytest), `uv run python scripts/generate_simulation.py` (SIM-4G-2026-10) rồi `uv run python scripts/qa_simulation.py` (35 kiểm tra).
+- `bruno/`: 11 request mẫu có test trên nguồn mặc định SIM-4G, chạy `npx @usebruno/cli run --env local` trong thư mục `bruno`.
+- `scripts/bench_api.py`: đo p50/p95 ở quy mô lab, chỉ là baseline; dừng nếu nguồn mặc định chưa có dữ liệu SIM-4G.
