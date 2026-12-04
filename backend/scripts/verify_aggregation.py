@@ -3,7 +3,8 @@
 Tinh lai bang Python theo cong thuc mentor: KPI chat luong = sum(KPI_cell * traffic_cell) / sum(traffic_cell)
 (chi cell co traffic > 0), traffic = cong tong; trang thai ok/partial/missing, reason no_positive_traffic,
 muc chat luong theo kpi_thresholds. So voi /api/v1/kpi-values cho MOI vung cua cap da chon,
-/api/v1/compare (2 moc, delta = B - A) va /api/v1/regions/{code}/kpis (chuoi thoi gian cua 1 vung).
+/api/v1/compare (2 moc, delta = B - A), /api/v1/regions/{code}/kpis (chuoi thoi gian cua 1 vung)
+va /api/v1/rankings (gia tri ca khoang ngay, so gio muc Kem, thu tu xep hang).
 
 Khong can server: goi API qua TestClient. Can CSDL da nap du lieu (load_sample.py, generate_simulation.py).
 Chay: uv run python scripts/verify_aggregation.py   (thoat ma 1 neu co sai lech)
@@ -48,6 +49,23 @@ SERIES_CASES = [
     ("BE-SAMPLE", "79", "2026-10-01", "2026-10-03", "day"),
     ("SIM-4G-2026-10", "25750", "2026-10-15T19:00", "2026-10-15T23:00", "hour"),
 ]
+
+# /rankings: (nguon, cap, kpi, from, to) - lay het vung (limit 50 la toi da, so toan bo neu it hon)
+RANKING_CASES = [
+    ("BE-SAMPLE", "ward", "cssr", "2026-10-01", "2026-10-03"),
+    ("BE-SAMPLE", "province", "service_drop_all", "2026-10-02", "2026-10-02"),
+    ("SIM-4G-2026-10", "ward", "user_throughput", "2026-10-14", "2026-10-16"),
+]
+
+
+def classify(value, levels, higher_is_better):
+    """Muc chat luong theo nguong: bien [) neu cang cao cang tot, (] neu cang thap cang tot."""
+    for lvl, lo, hi in levels:
+        above = lo is None or (value >= lo if higher_is_better else value > lo)
+        below = hi is None or (value < hi if higher_is_better else value <= hi)
+        if above and below:
+            return lvl
+    return None
 
 
 def same(field: str, got, want) -> bool:
@@ -141,13 +159,9 @@ def expected(conn, source: str, level: str, at: str, period_type: str) -> dict:
             reason = (
                 "no_positive_traffic" if n > 0 and rule == "traffic_weighted" and den == 0 else None
             )
-            quality = None
-            if is_quality and value is not None:
-                for lvl, lo, hi in thresholds[kpi]:
-                    above = lo is None or (value >= lo if hib else value > lo)
-                    below = hi is None or (value < hi if hib else value <= hi)
-                    if above and below:
-                        quality = lvl
+            quality = (
+                classify(value, thresholds[kpi], hib) if is_quality and value is not None else None
+            )
             row = {
                 "value": value,
                 "status": status,
@@ -278,6 +292,107 @@ def compare_series(client, conn, source, region_code, lo, hi, period_type) -> li
     return errors
 
 
+def expected_ranking(conn, source, level, kpi, lo, hi) -> list[dict]:
+    """Xep hang tinh tay tu cell_kpi_values: gia tri ca khoang, so gio muc Kem, trang thai."""
+    start = datetime.fromisoformat(lo).replace(tzinfo=VN)
+    end = datetime.fromisoformat(hi).replace(tzinfo=VN) + timedelta(days=1)
+    link = "c.province_id" if level == "province" else "c.ward_id"
+    cur = conn.cursor()
+    cur.execute(
+        "SELECT GREATEST(period_from, %s), LEAST(period_to, %s) FROM n46.data_sources "
+        "WHERE source_code = %s",
+        (start, end, source),
+    )
+    t0, t1 = cur.fetchone()
+    hours = int((t1 - t0) / timedelta(hours=1))
+    cur.execute(
+        f"SELECT r.region_code, r.region_name, COUNT(c.cell_id) FROM n46.regions r "
+        f"LEFT JOIN n46.cells c ON {link} = r.region_id AND c.is_active "
+        "WHERE r.region_level = %s GROUP BY 1, 2",
+        (level,),
+    )
+    regions = {code: (name, n) for code, name, n in cur.fetchall()}
+    cur.execute("SELECT higher_is_better FROM n46.kpis WHERE kpi_code = %s", (kpi,))
+    hib = cur.fetchone()[0]
+    cur.execute(
+        "SELECT t.quality_level, t.min_value, t.max_value FROM n46.kpi_thresholds t "
+        "JOIN n46.kpis k USING (kpi_id) WHERE k.kpi_code = %s",
+        (kpi,),
+    )
+    levels = cur.fetchall()
+    # gia tri KPI ghep voi traffic cung cell, cung gio (khong qua view/MV)
+    cur.execute(
+        f"SELECT r.region_code, v.period_start, v.value, v.status, t.value, t.status "
+        "FROM n46.cell_kpi_values v "
+        "JOIN n46.kpis k ON k.kpi_id = v.kpi_id AND k.kpi_code = %s "
+        "JOIN n46.data_sources s ON s.source_id = v.source_id AND s.source_code = %s "
+        f"JOIN n46.cells c ON c.cell_id = v.cell_id AND c.is_active "
+        f"JOIN n46.regions r ON r.region_id = {link} "
+        "LEFT JOIN n46.cell_kpi_values t ON t.cell_id = v.cell_id "
+        "AND t.source_id = v.source_id AND t.period_start = v.period_start "
+        "AND t.kpi_id = (SELECT kpi_id FROM n46.kpis WHERE kpi_code = 'traffic') "
+        "WHERE v.period_start >= %s AND v.period_start < %s",
+        (kpi, source, start, end),
+    )
+    total = defaultdict(lambda: [0, 0, 0])  # vung -> [tu so, mau so, so cell-gio co so lieu]
+    hourly = defaultdict(lambda: [0, 0])  # (vung, gio) -> [tu so, mau so]
+    for code, ts, v, st, tv, tst in cur.fetchall():
+        if st != "ok" or v is None or tst != "ok" or tv is None:
+            continue
+        total[code][2] += 1
+        if tv > 0:
+            total[code][0] += v * tv
+            total[code][1] += tv
+            hourly[(code, ts)][0] += v * tv
+            hourly[(code, ts)][1] += tv
+    poor = defaultdict(int)
+    for (code, _), (num, den) in hourly.items():
+        if den > 0 and classify(num / den, levels, hib) == "poor":
+            poor[code] += 1
+    items = []
+    for code, (num, den, reported) in total.items():
+        if den == 0:
+            continue
+        name, cells = regions[code]
+        value = num / den
+        items.append(
+            {
+                "region_code": code,
+                "region_name": name,
+                "value": value,
+                "quality_level": classify(value, levels, hib),
+                "poor_hours": poor[code],
+                "status": "partial" if reported < cells * hours else "ok",
+                "cell_hours_reported": reported,
+                "cell_hours_expected": cells * hours,
+            }
+        )
+    items.sort(key=lambda i: (i["value"] if hib else -i["value"], i["region_code"]))
+    for rank, item in enumerate(items, 1):
+        item["rank"] = rank
+    return items
+
+
+def compare_ranking(client, conn, source, level, kpi, lo, hi) -> list[str]:
+    """Doi chieu /rankings voi xep hang tinh tay (50 vung dau, limit toi da)."""
+    want = expected_ranking(conn, source, level, kpi, lo, hi)[:50]
+    res = client.get(
+        "/api/v1/rankings",
+        params={"kpi": kpi, "level": level, "from": lo, "to": hi, "limit": 50, "source": source},
+    )
+    if res.status_code != 200:
+        return [f"HTTP {res.status_code} {res.text[:200]}"]
+    got = res.json()["items"]
+    errors = []
+    if len(got) != len(want):
+        errors.append(f"so vung: API={len(got)}, tinh tay={len(want)}")
+    for g, w in zip(got, want, strict=False):
+        for field, wv in w.items():
+            if not same(field, g.get(field), wv):
+                errors.append(f"hang {w['rank']} {field}: API={g.get(field)!r}, tinh tay={wv!r}")
+    return errors
+
+
 def main() -> int:
     dsn = settings.database_url.replace("postgresql+psycopg", "postgresql")
     client = TestClient(app)
@@ -287,6 +402,7 @@ def main() -> int:
             [("/kpi-values", compare, c) for c in CASES]
             + [("/compare", compare_two, c) for c in COMPARE_CASES]
             + [("/regions/{code}/kpis", compare_series, c) for c in SERIES_CASES]
+            + [("/rankings", compare_ranking, c) for c in RANKING_CASES]
         )
         for path, check, case in checks:
             errs = check(client, conn, *case)

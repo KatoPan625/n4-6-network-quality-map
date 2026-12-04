@@ -9,8 +9,10 @@ from app.main import app
 from scripts.verify_aggregation import (
     CASES,
     COMPARE_CASES,
+    RANKING_CASES,
     SERIES_CASES,
     compare,
+    compare_ranking,
     compare_series,
     compare_two,
 )
@@ -19,6 +21,7 @@ CHECKS = (
     [(compare, c) for c in CASES]
     + [(compare_two, c) for c in COMPARE_CASES]
     + [(compare_series, c) for c in SERIES_CASES]
+    + [(compare_ranking, c) for c in RANKING_CASES]
 )
 
 
