@@ -47,7 +47,10 @@ def test_bad_params():
     assert get(kpi="traffic").status_code == 422
     assert get(kpi="cssr", **{"from": "2026-10-03", "to": "2026-10-01"}).status_code == 422
     assert get(kpi="cssr", limit=51).status_code == 422
-    assert get(kpi="cssr", **{"from": "2026-11-01"}).status_code == 422
+    assert get(kpi="cssr", **{"from": "2026-11-01", "to": "2026-11-02"}).status_code == 422
+    # chi truyen 1 trong 2 dau khoang
+    assert get(kpi="cssr", **{"from": "2026-10-01"}).status_code == 422
+    assert get(kpi="cssr", to="2026-10-02").status_code == 422
     assert get(kpi="cssr", level="province", region="25760").status_code == 404
     assert get(kpi="khong_co").status_code == 404
 
@@ -57,4 +60,4 @@ def test_range_longer_than_limit_is_422(monkeypatch):
     monkeypatch.setattr(routes_kpi, "MAX_RANKING_DAYS", 2)
     res = get(kpi="cssr")
     assert res.status_code == 422
-    assert "2 ngay" in res.json()["detail"]
+    assert "toi da 2 ngay" in res.json()["detail"]

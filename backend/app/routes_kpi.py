@@ -296,17 +296,21 @@ def rankings(
             status_code=422, detail=f"KPI '{kpi}' khong co muc tot/kem nen khong xep hang"
         )
     s = get_source(session, source)
-    lo = parse_at("day", from_, s) if from_ else (s["period_from"]).astimezone(VN).date()
-    hi = (
-        parse_at("day", to, s)
-        if to
-        else (s["period_to"] - timedelta(microseconds=1)).astimezone(VN).date()
-    )
+    if bool(from_) != bool(to):
+        raise HTTPException(
+            status_code=422, detail="Truyen ca 'from' va 'to', hoac bo trong ca hai"
+        )
+    if from_:
+        lo, hi = parse_at("day", from_, s), parse_at("day", to, s)
+    else:  # ca khoang cua nguon
+        lo = s["period_from"].astimezone(VN).date()
+        hi = (s["period_to"] - timedelta(microseconds=1)).astimezone(VN).date()
     if lo > hi:
         raise HTTPException(status_code=422, detail="'from' phai nho hon hoac bang 'to'")
     if (hi - lo).days + 1 > MAX_RANKING_DAYS:
         raise HTTPException(
-            status_code=422, detail=f"Khoang thoi gian toi da {MAX_RANKING_DAYS} ngay"
+            status_code=422,
+            detail=f"Khoang thoi gian toi da {MAX_RANKING_DAYS} ngay; chon 'from' va 'to'",
         )
     check_regions(session, region, level)
     order = "ASC" if k["higher_is_better"] else "DESC"
