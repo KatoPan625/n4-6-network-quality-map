@@ -186,4 +186,4 @@ uv run uvicorn app.main:app --reload
 | Ngưỡng `team_proposed`, `service_drop_all` là công thức nhóm tự chốt | Có thể khác cách VNPT dùng | Ghi rõ trong `calculation_method` và chú giải; sửa bảng ngưỡng rồi refresh, không sửa code |
 | `cell_kpi_values` tăng tuyến tính theo số giờ (khoảng 840 MB cho 30 ngày × 996 cell × 4 KPI, tính cả index) | Refresh lâu hơn khi nhiều tháng | Đủ cho phạm vi demo; nếu mở rộng: chia partition theo tháng, refresh theo khoảng |
 | Chưa có xác thực | Không triển khai công khai được | Ngoài phạm vi demo; thêm khi có yêu cầu |
-| Xuất báo cáo, xếp hạng vùng kém | Có `GET /rankings` (04/12); chưa có `/exports` | Đã chốt ở #19: xếp hạng xong tuần 6; `GET /exports` CSV đã chốt quy tắc (hợp đồng API mục 6), làm trước tuần 12. Nhập file (`POST /imports`) không làm ở bản 1, dữ liệu nạp bằng script |
+| Xuất báo cáo, xếp hạng vùng kém | Có `GET /rankings`, `GET /exports` (CSV) từ 04/12 | Đã chốt ở #19 (hợp đồng API mục 3.7, 3.8, 6). Nhập file (`POST /imports`) không làm ở bản 1, dữ liệu nạp bằng script |

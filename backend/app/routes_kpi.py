@@ -2,11 +2,13 @@
 va mv_region_kpi_daily (ngay); danh sach KPI lay tu bang kpis, khong viet cung.
 """
 
+import csv
+import io
 from datetime import date, datetime, timedelta
 from typing import Annotated, Literal
 from zoneinfo import ZoneInfo
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
@@ -271,7 +273,34 @@ def compare(
     }
 
 
-MAX_RANKING_DAYS = 31
+MAX_RANGE_DAYS = 31  # /rankings, /exports: toi da 31 ngay moi lan (#19)
+FromDay = Annotated[str | None, Query(alias="from", description="'YYYY-MM-DD' (gio VN)")]
+ToDay = Annotated[str | None, Query(description="'YYYY-MM-DD' (gio VN), gom ca ngay nay")]
+
+
+def day_range(from_: str | None, to: str | None, source: dict) -> tuple[date, date]:
+    """Khoang ngay [lo, hi] (gom 2 dau): truyen ca hai hoac bo trong ca hai (= ca khoang nguon)."""
+    if bool(from_) != bool(to):
+        raise HTTPException(
+            status_code=422, detail="Truyen ca 'from' va 'to', hoac bo trong ca hai"
+        )
+    if from_:
+        lo, hi = parse_at("day", from_, source), parse_at("day", to, source)
+    else:
+        lo = source["period_from"].astimezone(VN).date()
+        hi = (source["period_to"] - timedelta(microseconds=1)).astimezone(VN).date()
+    if lo > hi:
+        raise HTTPException(status_code=422, detail="'from' phai nho hon hoac bang 'to'")
+    if (hi - lo).days + 1 > MAX_RANGE_DAYS:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Khoang thoi gian toi da {MAX_RANGE_DAYS} ngay; chon 'from' va 'to'",
+        )
+    return lo, hi
+
+
+def day_start(d: date) -> datetime:
+    return datetime(d.year, d.month, d.day, tzinfo=VN)
 
 
 @router.get("/rankings")
@@ -279,8 +308,8 @@ def rankings(
     session: SessionDep,
     kpi: str,
     level: Level = "ward",
-    from_: Annotated[str | None, Query(alias="from", description="'YYYY-MM-DD' (gio VN)")] = None,
-    to: Annotated[str | None, Query(description="'YYYY-MM-DD' (gio VN), gom ca ngay nay")] = None,
+    from_: FromDay = None,
+    to: ToDay = None,
     limit: Annotated[int, Query(ge=1, le=50)] = 10,
     region: RegionFilter = None,
     source: SourceParam = None,
@@ -296,22 +325,7 @@ def rankings(
             status_code=422, detail=f"KPI '{kpi}' khong co muc tot/kem nen khong xep hang"
         )
     s = get_source(session, source)
-    if bool(from_) != bool(to):
-        raise HTTPException(
-            status_code=422, detail="Truyen ca 'from' va 'to', hoac bo trong ca hai"
-        )
-    if from_:
-        lo, hi = parse_at("day", from_, s), parse_at("day", to, s)
-    else:  # ca khoang cua nguon
-        lo = s["period_from"].astimezone(VN).date()
-        hi = (s["period_to"] - timedelta(microseconds=1)).astimezone(VN).date()
-    if lo > hi:
-        raise HTTPException(status_code=422, detail="'from' phai nho hon hoac bang 'to'")
-    if (hi - lo).days + 1 > MAX_RANKING_DAYS:
-        raise HTTPException(
-            status_code=422,
-            detail=f"Khoang thoi gian toi da {MAX_RANKING_DAYS} ngay; chon 'from' va 'to'",
-        )
+    lo, hi = day_range(from_, to, s)
     check_regions(session, region, level)
     order = "ASC" if k["higher_is_better"] else "DESC"
     rows = session.execute(
@@ -348,8 +362,8 @@ def rankings(
             "lvl": level,
             "lo": lo,
             "hi": hi,
-            "t0": datetime(lo.year, lo.month, lo.day, tzinfo=VN),
-            "t1": datetime(hi.year, hi.month, hi.day, tzinfo=VN) + timedelta(days=1),
+            "t0": day_start(lo),
+            "t1": day_start(hi) + timedelta(days=1),
             "regions": region,
             "bounds": "[)" if k["higher_is_better"] else "(]",
             "limit": limit,
@@ -362,3 +376,80 @@ def rankings(
         "period": {"from": lo, "to": hi},
         "items": [dict(r) for r in rows],
     }
+
+
+EXPORT_COLUMNS = [
+    "region_code", "region_name", "kpi_code", "unit", "period_type", "period", "value",
+    "status", "reason", "quality_level", "threshold_type", "cells_reported", "cells_total",
+    "updated_at", "source_code", "data_nature", "exported_at",
+]  # fmt: skip
+
+
+def csv_cell(v) -> str:
+    """Thieu du lieu (None) de trong, khong ghi 0; thoi gian dang ISO."""
+    if v is None:
+        return ""
+    return v.isoformat() if isinstance(v, date | datetime) else str(v)
+
+
+@router.get(
+    "/exports",
+    response_class=Response,
+    responses={200: {"content": {"text/csv": {}}, "description": "File CSV UTF-8 co BOM"}},
+)
+def exports(
+    session: SessionDep,
+    kpi: str,
+    level: Level = "province",
+    period_type: PeriodType = "day",
+    from_: FromDay = None,
+    to: ToDay = None,
+    region: RegionFilter = None,
+    source: SourceParam = None,
+) -> Response:
+    """Xuat CSV gia tri 1 KPI cua cac vung theo gio hoac ngay trong khoang ngay (toi da 31 ngay).
+
+    Cung so lieu voi /kpi-values. Dong dau la ten cot; UTF-8 co BOM de Excel doc dung tieng Viet.
+    """
+    k = get_kpi(session, kpi)
+    s = get_source(session, source)
+    lo, hi = day_range(from_, to, s)
+    check_regions(session, region, level)
+    view, tcol, _ = MV[period_type]
+    if period_type == "day":
+        lo_b, hi_b, cond = lo, hi, f"{tcol} BETWEEN :lo AND :hi"
+    else:
+        lo_b, hi_b = day_start(lo), day_start(hi) + timedelta(days=1)
+        cond = f"{tcol} >= :lo AND {tcol} < :hi"
+    rows = session.execute(
+        text(
+            f"SELECT region_code, region_name, {tcol} AS period, value::float8 AS value, status, "
+            "aggregation_status, quality_level, threshold_type, cells_reported, cells_total, "
+            f"updated_at FROM {view} WHERE source_code = :src AND kpi_code = :kpi "
+            f"AND region_level = :lvl AND {cond} AND {region_filter()} "
+            "ORDER BY region_code, period"
+        ),
+        {"src": s["source_code"], "kpi": kpi, "lvl": level, "lo": lo_b, "hi": hi_b,
+         "regions": region},
+    ).mappings()  # fmt: skip
+    fixed = {
+        "kpi_code": k["kpi_code"],
+        "unit": k["unit"],
+        "period_type": period_type,
+        "source_code": s["source_code"],
+        "data_nature": s["data_nature"],
+        "exported_at": datetime.now(VN).replace(microsecond=0),
+    }
+    # shortcut: tao ca file trong bo nho (toi da ~125.000 dong, vai chuc MB); lon hon thi stream
+    buf = io.StringIO()
+    out = csv.writer(buf, lineterminator="\r\n")
+    out.writerow(EXPORT_COLUMNS)
+    for r in rows:
+        row = {**fixed, **to_item(r)}
+        out.writerow([csv_cell(row[c]) for c in EXPORT_COLUMNS])
+    name = f"n46_{kpi}_{level}_{period_type}_{lo}_{hi}.csv"
+    return Response(
+        content="\ufeff" + buf.getvalue(),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{name}"'},
+    )
