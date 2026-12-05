@@ -14,6 +14,8 @@ from zoneinfo import ZoneInfo
 import psycopg
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from load_sample import load_factor, make_cells
+
 from app.config import settings
 
 # ============================================================
@@ -28,7 +30,7 @@ HOURS = 30 * 24
 END = START + timedelta(hours=HOURS)
 
 SEED = 202610
-METHOD_VERSION = "sim-4g-v1.0"
+METHOD_VERSION = "sim-4g-v1.1"
 
 HCM = "79"
 
@@ -173,59 +175,9 @@ ON CONFLICT (cell_code) DO NOTHING
 """
 
 
-def make_cells(
-    regions: list[tuple[str, str, str | None]],
-) -> list[tuple[str, str, str | None]]:
-    """Generate cell definitions from regions.
-
-    Input:
-        (region_code, region_level, parent_code)
-
-    Output:
-        (cell_code, province_code, ward_code)
-
-    Rules:
-        - 2 cells for every ward of HCM.
-        - 20 cells for every other province.
-    """
-
-    cells = []
-
-    for code, level, parent in sorted(regions):
-        if level == "ward":
-            if parent == HCM:
-                cells.extend((f"HCM-{code}-{n}", parent, code) for n in (1, 2))
-
-        elif code != HCM:
-            cells.extend((f"P{code}-{n:02d}", code, None) for n in range(1, 21))
-
-    return cells
-
-
 # ============================================================
 # 5. HOURLY LOAD FACTOR
 # ============================================================
-
-
-def load_factor(hour: int) -> float:
-    """Network load factor by hour of day."""
-
-    if 0 <= hour <= 5:
-        return 0.25
-
-    if 6 <= hour <= 8:
-        return 0.65
-
-    if 9 <= hour <= 16:
-        return 0.55
-
-    if 17 <= hour <= 18:
-        return 0.85
-
-    if 19 <= hour <= 22:
-        return 1.0
-
-    return 0.45
 
 
 # ============================================================
@@ -251,6 +203,36 @@ def get_cell_profile(
     return "good"
 
 
+def build_quality_offsets(
+    cells: list[tuple[str, str, str | None]],
+) -> dict[str, float]:
+    """Sinh độ lệch chất lượng cố định theo tỉnh, phường và cell."""
+    rng = random.Random(SEED)
+
+    provinces = sorted({province for _, province, _ in cells})
+    wards = sorted({ward for _, _, ward in cells if ward is not None})
+
+    province_offsets = {
+        province: rng.uniform(-4.5, 2.5) for province in provinces if province != HCM
+    }
+
+    # TP.HCM phân hóa chủ yếu ở cấp phường.
+    province_offsets[HCM] = 0.0
+
+    ward_offsets = {ward: rng.uniform(-4.5, 2.5) for ward in wards}
+
+    cell_offsets = {cell: rng.uniform(-0.4, 0.4) for cell, _, _ in sorted(cells)}
+
+    return {
+        cell: (
+            province_offsets[province]
+            + (ward_offsets.get(ward, 0.0) if ward else 0.0)
+            + cell_offsets[cell]
+        )
+        for cell, province, ward in cells
+    }
+
+
 # ============================================================
 # 7. KPI SIMULATION
 # ============================================================
@@ -262,6 +244,7 @@ def simulate_kpis(
     profile: str,
     province: str,
     ward: str | None,
+    quality_offset: float,
 ) -> dict[str, float]:
     """Generate 4 KPIs for one cell at one hour.
 
@@ -286,9 +269,12 @@ def simulate_kpis(
     # 7.1. BASELINE
     # --------------------------------------------------------
 
-    cssr = 99.5 - (1.2 * load) - noise_cssr
-    service_drop = 0.5 + (0.8 * load) + noise_drop
-    throughput = 55.0 - (12.0 * load) + noise_speed
+    cssr = 99.5 - (1.2 * load) - noise_cssr + quality_offset
+
+    service_drop = 0.5 + (0.8 * load) + noise_drop - (quality_offset * 0.9)
+
+    throughput = 55 - (12 * load) + noise_speed + (quality_offset * 7.0)
+
     traffic = urban_factor * load * noise_traffic
 
     # --------------------------------------------------------
@@ -398,6 +384,7 @@ def iter_rows(
     """
 
     rng = random.Random(SEED)
+    quality_offsets = build_quality_offsets(cells)
 
     for h in range(HOURS):
         ts = START + timedelta(hours=h)
@@ -416,6 +403,7 @@ def iter_rows(
                 profile=profile,
                 province=province,
                 ward=ward,
+                quality_offset=quality_offsets[cell],
             )
 
             for kpi in KPIS:
