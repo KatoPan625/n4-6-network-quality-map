@@ -32,6 +32,12 @@ POOR_WARDS = ("25760", "25768")
 INCIDENT_START = datetime(2026, 10, 15, 20, 0, tzinfo=VN)
 INCIDENT_END = datetime(2026, 10, 15, 23, 0, tzinfo=VN)
 
+CHECK_TIMESTAMPS = (
+    datetime(2026, 10, 2, 20, 0, tzinfo=VN),
+    datetime(2026, 10, 15, 20, 0, tzinfo=VN),
+)
+
+
 INCIDENT_NOTE = "SIMULATED_INCIDENT_2026-10-15"
 
 dsn = settings.database_url.replace("postgresql+psycopg", "postgresql")
@@ -45,6 +51,31 @@ def check(name, condition, detail=""):
 
     status = "PASS" if passed else "FAIL"
     print(f"[{status}] {name} {detail}")
+
+
+def classify_kpi(kpi: str, value: float) -> str:
+    if kpi == "cssr":
+        if value >= 98:
+            return "Good"
+        if value >= 95:
+            return "Medium"
+        return "Poor"
+
+    if kpi == "service_drop_all":
+        if value <= 2:
+            return "Good"
+        if value <= 5:
+            return "Medium"
+        return "Poor"
+
+    if kpi == "user_throughput":
+        if value >= 16:
+            return "Good"
+        if value >= 5:
+            return "Medium"
+        return "Poor"
+
+    raise ValueError(f"Unsupported KPI: {kpi}")
 
 
 # ============================================================
@@ -323,6 +354,118 @@ with psycopg.connect(dsn) as conn, conn.cursor() as cur:
             )
 
     # ----------------------------------------------------
+    # 2.8.2. Regional quality distribution
+    # ----------------------------------------------------
+
+    regional_sql = """
+        WITH traffic_by_cell AS (
+            SELECT
+                v.cell_id,
+                v.period_start,
+                v.value AS traffic
+            FROM n46.cell_kpi_values v
+            JOIN n46.data_sources s USING (source_id)
+            JOIN n46.kpis k USING (kpi_id)
+            WHERE s.source_code = %s
+              AND k.kpi_code = 'traffic'
+              AND v.status = 'ok'
+              AND v.value > 0
+        ),
+        regional_values AS (
+            SELECT
+                r.region_code,
+                k.kpi_code,
+                SUM(v.value * t.traffic)
+                    / NULLIF(SUM(t.traffic), 0) AS weighted_value
+            FROM n46.cell_kpi_values v
+            JOIN n46.data_sources s USING (source_id)
+            JOIN n46.cells c USING (cell_id)
+            JOIN n46.kpis k USING (kpi_id)
+            JOIN traffic_by_cell t
+              ON t.cell_id = v.cell_id
+             AND t.period_start = v.period_start
+            JOIN n46.regions r
+              ON r.region_id = CASE
+                  WHEN %s = 'ward' THEN c.ward_id
+                  ELSE c.province_id
+              END
+            WHERE s.source_code = %s
+              AND v.period_start = %s
+              AND k.kpi_code = %s
+              AND v.status = 'ok'
+              AND v.value IS NOT NULL
+            GROUP BY r.region_code, k.kpi_code
+        )
+        SELECT region_code, weighted_value
+        FROM regional_values
+        WHERE weighted_value IS NOT NULL
+    """
+
+    regional_kpis = (
+        "cssr",
+        "service_drop_all",
+        "user_throughput",
+    )
+
+    for timestamp in CHECK_TIMESTAMPS:
+        timestamp_utc = timestamp.astimezone(ZoneInfo("UTC"))
+
+        print(f"\nRegional distribution at {timestamp}")
+
+        for level in ("ward", "province"):
+            for kpi in regional_kpis:
+                cur.execute(
+                    regional_sql,
+                    (
+                        SOURCE,
+                        level,
+                        SOURCE,
+                        timestamp_utc,
+                        kpi,
+                    ),
+                )
+
+                regional_rows = cur.fetchall()
+
+                counts = {
+                    "Good": 0,
+                    "Medium": 0,
+                    "Poor": 0,
+                }
+
+                for region_code, value in regional_rows:
+                    quality = classify_kpi(kpi, float(value))
+                    counts[quality] += 1
+
+                total = sum(counts.values())
+
+                print(
+                    f"{level} | {kpi} | "
+                    f"Good={counts['Good']} "
+                    f"Medium={counts['Medium']} "
+                    f"Poor={counts['Poor']} "
+                    f"Total={total}"
+                )
+
+                for label, amount in counts.items():
+                    ratio = amount / total * 100 if total else 0
+
+                    print(f"  {label}: {amount}/{total} ({ratio:.2f}%)")
+
+                if timestamp == CHECK_TIMESTAMPS[1] and kpi == "cssr":
+                    if level == "ward":
+                        minimum = 15
+                    else:
+                        minimum = 3
+
+                    for label, amount in counts.items():
+                        check(
+                            f"CSSR {level} {label} minimum",
+                            amount >= minimum,
+                            f"({amount}/{minimum})",
+                        )
+
+    # ----------------------------------------------------
     # 2.9. Zero traffic
     # ----------------------------------------------------
 
@@ -423,7 +566,7 @@ with psycopg.connect(dsn) as conn, conn.cursor() as cur:
         check("Synthetic data nature", data_nature == "simulated")
         check("Simulation source type", source_type == "simulation")
         check("Timezone", timezone_name == "Asia/Ho_Chi_Minh")
-        check("Method version", method_version == "sim-4g-v1.0")
+        check("Method version", method_version == "sim-4g-v1.1")
         check("Random seed", random_seed == 202610)
         check("Metadata start", period_from == expected_min)
         check("Metadata end", period_to == END.astimezone(ZoneInfo("UTC")))
