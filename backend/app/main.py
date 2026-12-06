@@ -1,11 +1,12 @@
 import json
 from typing import Annotated, Literal
 
-from fastapi import Depends, FastAPI, HTTPException, Query, Response
+from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.responses import JSONResponse
 from sqlalchemy import text
-from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.exc import OperationalError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.db import get_session
@@ -27,6 +28,13 @@ app.add_middleware(
 app.add_middleware(GZipMiddleware, minimum_size=1000, compresslevel=5)
 
 app.include_router(kpi_router)
+
+
+@app.exception_handler(OperationalError)
+def db_unavailable(request: Request, exc: OperationalError) -> JSONResponse:
+    """Mat ket noi CSDL o bat ky endpoint nao: 503 theo dang loi chung {"detail": ...}."""
+    return JSONResponse(status_code=503, content={"detail": "Khong ket noi duoc CSDL"})
+
 
 SessionDep = Annotated[Session, Depends(get_session)]
 

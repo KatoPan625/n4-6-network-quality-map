@@ -127,7 +127,7 @@ Mỗi vùng trả `value_a`, `status_a`, `quality_level_a`, `value_b`, `status_b
 |---|---|
 | 404 | Không có KPI, vùng hoặc nguồn theo mã; mã trong `region` không tồn tại ở cấp `level` đang chọn (`/kpi-values`, `/compare`); chưa có nguồn mặc định |
 | 422 | Thiếu tham số; `at`/`from`/`to` sai định dạng, không đúng đầu giờ, hoặc ngoài khoảng dữ liệu của nguồn; `from > to`; `level`/`period_type` không hợp lệ |
-| 503 | Mất kết nối CSDL (`/health/db`) |
+| 503 | Mất kết nối CSDL, ở mọi endpoint đọc CSDL; báo sau tối đa khoảng 10 giây (`connect_timeout` 5 giây cho mỗi địa chỉ của `localhost`) |
 
 ## 5. Hiệu năng (đo 27/11/2026 trên `SIM-4G-2026-10`, máy local, 1 client, 100 lần, đã bật gzip, `scripts/bench_api.py`)
 
@@ -159,6 +159,7 @@ Số đo quy mô lab, không phải chỉ tiêu nghiệm thu. API đọc 2 mater
 | 02/12 | Thêm chức năng xếp hạng vùng chất lượng kém theo KPI và khoảng thời gian | #19 |
 | 02/12 | Demo chạy local bằng Docker Compose | #19 |
 | 02/12 | Chỉ tiêu: `/regions` p50 ≤ 17 ms (tỉnh), ≤ 5,7 ms (phường) cùng điều kiện đo 27/11; số liệu API khớp phép tính độc lập | #19 |
+| 06/12 | Mất CSDL trả 503 `{"detail": ...}` ở mọi endpoint (trước chỉ `/health/db`), kết nối hết hạn sau 5 giây mỗi địa chỉ; Docker Compose chỉ mở cổng CSDL cho `127.0.0.1` | Rà soát 06/12 |
 
 ### Còn mở (chưa chốt)
 
