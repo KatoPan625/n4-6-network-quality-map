@@ -13,8 +13,53 @@ Dự án học kỳ doanh nghiệp UTH – VNPT NET. Nhóm xây dựng bản đ�
 | Không gian | 34 tỉnh/thành sau sắp xếp 01/07/2025; chi tiết phường/xã cho TP.HCM (168 đơn vị). Không lưu, không hiển thị tọa độ trạm/cell |
 | Thời gian | Theo giờ, 30 ngày (01–30/10/2026), giờ Việt Nam; cấp ngày tính từ giờ |
 | Dữ liệu | Mô phỏng, luôn gắn nhãn `simulated` |
-| Mức chất lượng | Tốt / trung bình / kém. Chưa có số; ngưỡng nhóm tự đề xuất ghi `team_proposed`, không gọi là chuẩn |
+| Mức chất lượng | Tốt / trung bình / kém theo ngưỡng nhóm tự đề xuất (`team_proposed`, không phải ngưỡng chuẩn): `cssr` ≥98 / 95–98 / <95 %; `service_drop_all` ≤2 / >2–≤5 / >5 %; `user_throughput` ≥16 / 5–16 / <5 Mbps |
 | Ranh giới | sapnhap.bando.com.vn (Bộ NN&MT), bản trích xuất `myleo198/sapnhap-bando-vn`, CC BY-NC 4.0 |
+
+## Chạy toàn hệ thống trên máy
+
+Cần: Docker Desktop (đang chạy), [uv](https://docs.astral.sh/uv/), Node.js 20+. Lệnh dưới đây cho PowerShell.
+
+**1. CSDL và dữ liệu** (lần đầu khoảng 5 phút; tải ranh giới khoảng 170 MB):
+
+```powershell
+cd backend
+copy .env.example .env          # đổi DB_PASSWORD
+docker compose up -d --wait     # PostgreSQL 17 + PostGIS 3.5, tự chạy schema
+docker cp ..\db n46-postgis:/tmp/
+docker exec n46-postgis psql -q -U n46 -d n46 -v ON_ERROR_STOP=1 -1 -f /tmp/db/N4.6_KPI_Thresholds.sql
+uv sync
+uv run python scripts/load_regions.py          # 34 tỉnh + 168 phường
+uv run python scripts/load_sample.py           # dữ liệu thử BE-SAMPLE (dùng cho pytest)
+uv run python scripts/generate_simulation.py   # dữ liệu demo SIM-4G-2026-10, 1–2 phút
+uv run python scripts/qa_simulation.py         # kiểm tra dữ liệu, mong đợi đạt hết
+```
+
+**2. Backend** (cửa sổ 1, trong `backend/`):
+
+```powershell
+uv run uvicorn app.main:app
+```
+
+Kiểm tra: http://localhost:8000/health/db trả `"status": "ok"`; tài liệu API ở http://localhost:8000/docs.
+
+**3. Frontend** (cửa sổ 2, trong `frontend/`):
+
+```powershell
+npm ci
+npm run dev
+```
+
+Mở http://localhost:5173. Bản đồ lấy dữ liệu qua proxy `/api` sang cổng 8000.
+
+**Thử nhanh:** chọn nguồn `SIM-4G-2026-10`, thời điểm 15/10/2026 20:00, cấp Phường/Xã: phường kém (đỏ) và vùng sự cố hiện trên bản đồ; bấm vào một phường để xem chuỗi KPI theo thời gian.
+
+**Lỗi thường gặp**
+- `docker compose` báo lỗi kết nối: Docker Desktop chưa chạy.
+- Cổng 8000 bị chiếm: còn uvicorn cũ đang chạy, tắt nó trước.
+- Chạy lại `load_regions.py` thì khởi động lại Backend (ranh giới được giữ trong bộ nhớ).
+
+Kiểm thử Backend (pytest, Bruno, đo thời gian phản hồi): [backend/README.md](backend/README.md).
 
 ## Nhóm
 
@@ -33,8 +78,8 @@ Dự án học kỳ doanh nghiệp UTH – VNPT NET. Nhóm xây dựng bản đ�
 | `db/` | SQL schema chính thức và script refresh materialized view |
 | `docs/` | Thiết kế CSDL ([SCHEMA.md](docs/SCHEMA.md)) và mẫu báo cáo dùng chung |
 | `frontend/` | Bản đồ web tương tác: hiển thị KPI theo tỉnh/phường, bộ lọc, chú giải, màn hình chi tiết và so sánh |
-| `data/` | Sinh dữ liệu mô phỏng, mô tả phương pháp và kiểm thử dữ liệu |
+| `backend/scripts/` | Nạp ranh giới, sinh dữ liệu mô phỏng `SIM-4G-2026-10` (`generate_simulation.py`) và kiểm tra dữ liệu (`qa_simulation.py`) |
 
 ## Bảo mật dữ liệu
 
-Giữ repo riêng tư. Không commit `.env`, mật khẩu, token, tọa độ trạm hay dữ liệu thuê bao. API và bản đồ chỉ dùng số liệu tổng hợp theo tỉnh/phường. Quyền công bố mã nguồn và giấy phép cần nhóm và mentor thống nhất trước khi công khai.
+Repo công khai để mentor theo dõi tiến độ. Không commit `.env`, mật khẩu, token, tọa độ trạm hay dữ liệu thuê bao. API và bản đồ chỉ dùng số liệu tổng hợp theo tỉnh/phường. Ranh giới hành chính dùng giấy phép CC BY-NC 4.0: chỉ dùng phi thương mại, bản đồ có ghi nguồn.
