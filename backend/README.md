@@ -22,6 +22,7 @@ Mở http://localhost:8000/docs để thử API.
 ## Kiểm thử
 ```powershell
 uv run pytest -q
+uv run python scripts/verify_aggregation.py   # đối chiếu /kpi-values, /compare, /regions/{code}/kpis với phép tính độc lập từ dữ liệu cell
 uv run ruff check .
 ```
 
