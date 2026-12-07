@@ -212,6 +212,6 @@ Không còn điểm mở.
 ## 7. Công cụ kèm theo
 
 - Nạp dữ liệu: `uv run python scripts/load_regions.py` (ranh giới), `uv run python scripts/load_sample.py` (BE-SAMPLE, dùng cho pytest), `uv run python scripts/generate_simulation.py` (SIM-4G-2026-10) rồi `uv run python scripts/qa_simulation.py` (35 kiểm tra).
-- `bruno/`: 13 request mẫu có test trên nguồn mặc định SIM-4G, chạy `npx @usebruno/cli run --env local` trong thư mục `bruno`.
+- `bruno/`: 15 request mẫu có test trên nguồn mặc định SIM-4G, chạy `npx @usebruno/cli run --env local` trong thư mục `bruno`.
 - `scripts/verify_aggregation.py`: tính lại số liệu từ `cell_kpi_values` (không qua view) và đối chiếu với `/kpi-values`, `/compare`, `/regions/{code}/kpis`, `/rankings`; báo lỗi nếu lệch. Các ca BE-SAMPLE chạy trong pytest.
 - `scripts/bench_api.py`: đo p50/p95 ở quy mô lab, chỉ là baseline; dừng nếu nguồn mặc định chưa có dữ liệu SIM-4G.
