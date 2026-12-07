@@ -55,7 +55,7 @@ Dữ liệu thử sinh với seed cố định nên kết quả giống nhau m�
 |---|---|
 | `uv run python scripts/export_openapi.py` | Xuất `docs/openapi.json` cho Frontend |
 | `powershell -File scripts\make_bruno.ps1` | Sinh lại Bruno collection trong `bruno/` |
-| `cd bruno; npx @usebruno/cli run --env local` | Chạy 11 request mẫu có kiểm tra (cần server chạy) |
+| `cd bruno; npx @usebruno/cli run --env local` | Chạy 13 request mẫu có kiểm tra (cần server chạy) |
 | `uv run python scripts/bench_api.py 200` | Đo thời gian phản hồi baseline (cần server chạy) |
 
 `evidence/`: ảnh và log minh chứng do `scripts/make_evidence.py` tạo; chỉ giữ trên máy, không commit.

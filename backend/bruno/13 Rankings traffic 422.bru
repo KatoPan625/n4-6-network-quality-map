@@ -1,0 +1,17 @@
+meta {
+  name: 13 Rankings traffic 422
+  type: http
+  seq: 13
+}
+
+get {
+  url: {{baseUrl}}/api/v1/rankings?kpi=traffic&from=2026-10-01&to=2026-10-03
+  body: none
+  auth: none
+}
+
+tests {
+  test("status 422", function() {
+    expect(res.getStatus()).to.equal(422);
+  });
+}

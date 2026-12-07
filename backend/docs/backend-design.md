@@ -44,7 +44,7 @@ flowchart LR
 | CSDL | PostgreSQL 17 + PostGIS 3.5, image `postgis/postgis:17-3.5`, container `n46-postgis`, `restart: unless-stopped` | Lưu dữ liệu gốc, tính tổng hợp, ranh giới |
 | API | FastAPI, SQLAlchemy (SQL thuần qua `text()`), psycopg 3, quản lý gói bằng `uv` | Đọc và trả dữ liệu; không ghi |
 | Nạp dữ liệu | Script Python trong `backend/scripts/` | Nạp ranh giới, sinh dữ liệu mô phỏng, refresh MV |
-| Kiểm thử | pytest (26 test), Bruno (11 request), `qa_simulation.py` (35 kiểm tra), `bench_api.py` | Kiểm tra API, dữ liệu và thời gian phản hồi |
+| Kiểm thử | pytest (26 test), Bruno (13 request), `qa_simulation.py` (35 kiểm tra), `bench_api.py` | Kiểm tra API, dữ liệu và thời gian phản hồi |
 
 Quyết định chính:
 
@@ -173,7 +173,7 @@ uv run uvicorn app.main:app --reload
 | --- | --- | --- | --- |
 | API | pytest | Trạng thái ok/partial/missing/invalid, `no_positive_traffic`, ngưỡng và điểm biên, 404/422, gzip, cache ranh giới, không lộ dữ liệu cell. Dùng `BE-SAMPLE` vì có ca kiểm thử cố định | 27/27 (30/11) |
 | Tự động | GitHub Actions (`.github/workflows/ci.yml`) | Mỗi PR và mỗi lần push `main`: ruff, pytest trên CSDL PostGIS mới, lint và build Frontend | Chạy thử các bước trên CSDL trống: đạt |
-| Hợp đồng | Bruno | 11 request trên nguồn mặc định; kiểm tra nguồn trả về là `SIM-4G-2026-10` và có giá trị `ok` | 11/11 |
+| Hợp đồng | Bruno | 13 request trên nguồn mặc định (gồm `/rankings`); kiểm tra nguồn trả về là `SIM-4G-2026-10` và có giá trị `ok` | 13/13 |
 | Dữ liệu | `qa_simulation.py` | Số dòng, khoảng giá trị, kịch bản phường kém và sự cố | 35/35 |
 | Hiệu năng | `bench_api.py` | p50/p95; dừng nếu nguồn mặc định chưa có dữ liệu | Mục 7 |
 
