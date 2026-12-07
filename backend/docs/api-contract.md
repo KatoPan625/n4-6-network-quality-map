@@ -182,7 +182,7 @@ region_code,region_name,kpi_code,unit,period_type,period,value,status,reason,qua
 
 Từ 30/11, `/regions` giữ GeoJSON đã đơn giản hóa trong bộ nhớ sau lần gọi đầu: đo lại p50 còn 17 ms (tỉnh) và 5,7 ms (phường). Chạy lại `load_regions.py` thì phải khởi động lại API.
 
-`/rankings` (`cssr`, cả 30 ngày của `SIM-4G-2026-10`, đo 04/12 qua TestClient, 10 lần): p50 70 ms cấp phường, 18 ms cấp tỉnh. `/exports` lớn nhất (theo giờ, 168 phường, 30 ngày): 120.960 dòng, khoảng 23 MB chưa nén, 3 giây.
+`/rankings` (`cssr`, cả 30 ngày của `SIM-4G-2026-10`, đo 04/12 qua TestClient, 10 lần): p50 70 ms cấp phường, 18 ms cấp tỉnh. `/exports` lớn nhất (theo giờ, 168 phường, 30 ngày): 120.960 dòng, khoảng 23 MB chưa nén (1,6 MB gzip), khoảng 2,5 giây. Từ 07/12 CSV được gửi dần theo lô 5.000 dòng (đọc CSDL bằng con trỏ phía server), byte đầu tiên về sau khoảng 0,13 giây và không giữ cả file trong bộ nhớ.
 
 Số đo quy mô lab, không phải chỉ tiêu nghiệm thu. API đọc 2 materialized view `mv_region_kpi`, `mv_region_kpi_daily`. Sau mỗi lần nạp dữ liệu hoặc ngưỡng phải chạy `db/N4.6_Refresh_Materialized_Views.sql`, nếu không API trả số cũ (`load_sample.py` và `generate_simulation.py` tự refresh).
 

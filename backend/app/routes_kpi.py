@@ -4,11 +4,13 @@ va mv_region_kpi_daily (ngay); danh sach KPI lay tu bang kpis, khong viet cung.
 
 import csv
 import io
+from collections.abc import Iterator
 from datetime import date, datetime, timedelta
 from typing import Annotated, Literal
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from fastapi.responses import StreamingResponse
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
@@ -383,6 +385,7 @@ EXPORT_COLUMNS = [
     "status", "reason", "quality_level", "threshold_type", "cells_reported", "cells_total",
     "updated_at", "source_code", "data_nature", "exported_at",
 ]  # fmt: skip
+EXPORT_CHUNK = 5000  # so dong moi lan doc CSDL va moi lan gui
 
 
 def csv_cell(v) -> str:
@@ -431,6 +434,8 @@ def exports(
         ),
         {"src": s["source_code"], "kpi": kpi, "lvl": level, "lo": lo_b, "hi": hi_b,
          "regions": region},
+        # Con tro phia server: doc tung lo, khong nap ca ket qua vao bo nho
+        execution_options={"yield_per": EXPORT_CHUNK},
     ).mappings()  # fmt: skip
     fixed = {
         "kpi_code": k["kpi_code"],
@@ -440,16 +445,26 @@ def exports(
         "data_nature": s["data_nature"],
         "exported_at": datetime.now(VN).replace(microsecond=0),
     }
-    # shortcut: tao ca file trong bo nho (toi da ~125.000 dong, vai chuc MB); lon hon thi stream
-    buf = io.StringIO()
-    out = csv.writer(buf, lineterminator="\r\n")
-    out.writerow(EXPORT_COLUMNS)
-    for r in rows:
-        row = {**fixed, **to_item(r)}
-        out.writerow([csv_cell(row[c]) for c in EXPORT_COLUMNS])
     name = f"n46_{kpi}_{level}_{period_type}_{lo}_{hi}.csv"
-    return Response(
-        content="\ufeff" + buf.getvalue(),
+    # Session (Depends mac dinh scope="request") con mo den khi gui xong phan hoi
+    return StreamingResponse(
+        csv_chunks(rows, fixed),
         media_type="text/csv; charset=utf-8",
         headers={"Content-Disposition": f'attachment; filename="{name}"'},
     )
+
+
+def csv_chunks(rows, fixed: dict) -> Iterator[str]:
+    """Sinh CSV tung lo EXPORT_CHUNK dong: BOM + dong ten cot, roi cac dong du lieu."""
+    buf = io.StringIO()
+    out = csv.writer(buf, lineterminator="\r\n")
+    buf.write("\ufeff")
+    out.writerow(EXPORT_COLUMNS)
+    for n, r in enumerate(rows, 1):
+        row = {**fixed, **to_item(r)}
+        out.writerow([csv_cell(row[c]) for c in EXPORT_COLUMNS])
+        if n % EXPORT_CHUNK == 0:
+            yield buf.getvalue()
+            buf.seek(0)
+            buf.truncate()
+    yield buf.getvalue()
