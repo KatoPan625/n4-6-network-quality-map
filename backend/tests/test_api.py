@@ -1,8 +1,10 @@
 """Test can CSDL dang chay voi schema cua du an va da nap scripts/load_regions.py (xem README)."""
 
 from fastapi.testclient import TestClient
+from sqlalchemy.exc import OperationalError
 
 from app import main
+from app.db import get_session
 from app.main import app
 
 client = TestClient(app)
@@ -16,6 +18,20 @@ def test_health_db_reports_postgis():
     res = client.get("/health/db")
     assert res.status_code == 200
     assert res.json()["postgis"].startswith("3.")
+
+
+def test_db_down_returns_503_detail():
+    class DownSession:
+        def execute(self, *args, **kwargs):
+            raise OperationalError("SELECT 1", {}, Exception("connection refused"))
+
+    app.dependency_overrides[get_session] = DownSession
+    try:
+        res = client.get("/api/v1/kpis")
+    finally:
+        app.dependency_overrides.clear()
+    assert res.status_code == 503
+    assert res.json() == {"detail": "Khong ket noi duoc CSDL"}
 
 
 def test_kpis_are_the_4_mobile_kpis_in_order():

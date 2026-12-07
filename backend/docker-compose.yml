@@ -8,8 +8,9 @@ services:
       POSTGRES_DB: ${DB_NAME}
       POSTGRES_USER: ${DB_USER}
       POSTGRES_PASSWORD: ${DB_PASSWORD}
+    # Chi mo cho chinh may nay; khong de may khac trong mang LAN ket noi vao CSDL
     ports:
-      - "${DB_PORT}:5432"
+      - "127.0.0.1:${DB_PORT}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
       # Schema chinh thuc cua nhom (schema PostgreSQL n46); chi chay khi volume trong
