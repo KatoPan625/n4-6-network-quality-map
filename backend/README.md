@@ -19,6 +19,13 @@ uv run uvicorn app.main:app --reload
 ```
 Mở http://localhost:8000/docs để thử API.
 
+## Demo bằng Docker (một lệnh)
+Cần Docker Desktop đang chạy, `uv` và file `.env` (bước `copy` ở trên). Script dựng CSDL, nạp ngưỡng, ranh giới, `SIM-4G-2026-10`, rồi chạy API trong container `n46-api` (cổng `127.0.0.1:8000`); chạy lại nhiều lần được:
+```powershell
+powershell -File scripts\setup_demo.ps1               # thêm -WithSample để nạp BE-SAMPLE cho pytest
+```
+API trong Docker chỉ chạy khi có `--profile demo`, nên `docker compose up -d --wait` vẫn chỉ bật CSDL như trước. Dừng API: `docker compose --profile demo stop api`. Frontend vẫn chạy bằng `npm run dev` trong `../frontend`.
+
 ## Kiểm thử
 ```powershell
 uv run pytest -q
