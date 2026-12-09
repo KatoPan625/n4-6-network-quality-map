@@ -392,6 +392,152 @@
         }
       }
     },
+    "/api/v1/rankings": {
+      "get": {
+        "tags": [
+          "kpi"
+        ],
+        "summary": "Rankings",
+        "description": "Xep hang vung kem nhat theo 1 KPI chat luong trong khoang ngay.\n\nGia tri ca khoang = sum(KPI x traffic) / sum(traffic) tren moi gio, ghep tu bang ngay:\nsum(value_ngay x traffic_weight_gb) / sum(traffic_weight_gb). Vung khong co gia tri thi bo qua.",
+        "operationId": "rankings_api_v1_rankings_get",
+        "parameters": [
+          {
+            "name": "kpi",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Kpi"
+            }
+          },
+          {
+            "name": "level",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "province",
+                "ward"
+              ],
+              "type": "string",
+              "default": "ward",
+              "title": "Level"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "'YYYY-MM-DD' (gio VN)",
+              "title": "From"
+            },
+            "description": "'YYYY-MM-DD' (gio VN)"
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "'YYYY-MM-DD' (gio VN), gom ca ngay nay",
+              "title": "To"
+            },
+            "description": "'YYYY-MM-DD' (gio VN), gom ca ngay nay"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "default": 10,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "region",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Loc theo ma vung, lap duoc",
+              "title": "Region"
+            },
+            "description": "Loc theo ma vung, lap duoc"
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Ma nguon du lieu; bo trong = nguon mac dinh (is_default)",
+              "title": "Source"
+            },
+            "description": "Ma nguon du lieu; bo trong = nguon mac dinh (is_default)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Rankings Api V1 Rankings Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/health": {
       "get": {
         "tags": [

@@ -269,3 +269,96 @@ def compare(
         "b": at_b,
         "items": items,
     }
+
+
+MAX_RANKING_DAYS = 31
+
+
+@router.get("/rankings")
+def rankings(
+    session: SessionDep,
+    kpi: str,
+    level: Level = "ward",
+    from_: Annotated[str | None, Query(alias="from", description="'YYYY-MM-DD' (gio VN)")] = None,
+    to: Annotated[str | None, Query(description="'YYYY-MM-DD' (gio VN), gom ca ngay nay")] = None,
+    limit: Annotated[int, Query(ge=1, le=50)] = 10,
+    region: RegionFilter = None,
+    source: SourceParam = None,
+) -> dict:
+    """Xep hang vung kem nhat theo 1 KPI chat luong trong khoang ngay.
+
+    Gia tri ca khoang = sum(KPI x traffic) / sum(traffic) tren moi gio, ghep tu bang ngay:
+    sum(value_ngay x traffic_weight_gb) / sum(traffic_weight_gb). Vung khong co gia tri thi bo qua.
+    """
+    k = get_kpi(session, kpi)
+    if k["higher_is_better"] is None:
+        raise HTTPException(
+            status_code=422, detail=f"KPI '{kpi}' khong co muc tot/kem nen khong xep hang"
+        )
+    s = get_source(session, source)
+    if bool(from_) != bool(to):
+        raise HTTPException(
+            status_code=422, detail="Truyen ca 'from' va 'to', hoac bo trong ca hai"
+        )
+    if from_:
+        lo, hi = parse_at("day", from_, s), parse_at("day", to, s)
+    else:  # ca khoang cua nguon
+        lo = s["period_from"].astimezone(VN).date()
+        hi = (s["period_to"] - timedelta(microseconds=1)).astimezone(VN).date()
+    if lo > hi:
+        raise HTTPException(status_code=422, detail="'from' phai nho hon hoac bang 'to'")
+    if (hi - lo).days + 1 > MAX_RANKING_DAYS:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Khoang thoi gian toi da {MAX_RANKING_DAYS} ngay; chon 'from' va 'to'",
+        )
+    check_regions(session, region, level)
+    order = "ASC" if k["higher_is_better"] else "DESC"
+    rows = session.execute(
+        text(
+            "WITH d AS ("
+            " SELECT region_code, region_name, MIN(kpi_id) AS kpi_id,"
+            " SUM(value * traffic_weight_gb) FILTER (WHERE traffic_weight_gb > 0)"
+            "  / NULLIF(SUM(traffic_weight_gb) FILTER (WHERE traffic_weight_gb > 0), 0) AS value,"
+            " SUM(cell_hours_reported) AS reported, SUM(cell_hours_expected) AS expected,"
+            " MAX(updated_at) AS updated_at"
+            " FROM mv_region_kpi_daily"
+            " WHERE source_code = :src AND kpi_code = :kpi AND region_level = :lvl"
+            f" AND local_date BETWEEN :lo AND :hi AND {region_filter()}"
+            " GROUP BY region_code, region_name),"
+            " p AS ("
+            " SELECT region_code, COUNT(*) AS poor_hours FROM mv_region_kpi"
+            " WHERE source_code = :src AND kpi_code = :kpi AND region_level = :lvl"
+            " AND period_start >= :t0 AND period_start < :t1 AND quality_level = 'poor'"
+            " GROUP BY region_code)"
+            f" SELECT row_number() OVER (ORDER BY d.value {order}, d.region_code)::int AS rank,"
+            " d.region_code, d.region_name, d.value::float8 AS value,"
+            " t.quality_level, t.threshold_type, COALESCE(p.poor_hours, 0)::int AS poor_hours,"
+            " CASE WHEN d.reported < d.expected THEN 'partial' ELSE 'ok' END AS status,"
+            " d.reported::int AS cell_hours_reported, d.expected::int AS cell_hours_expected,"
+            " d.updated_at"
+            " FROM d LEFT JOIN p USING (region_code)"
+            " LEFT JOIN kpi_thresholds t ON t.kpi_id = d.kpi_id"
+            " AND d.value <@ numrange(t.min_value, t.max_value, :bounds)"
+            f" WHERE d.value IS NOT NULL ORDER BY rank LIMIT :limit"
+        ),
+        {
+            "src": s["source_code"],
+            "kpi": kpi,
+            "lvl": level,
+            "lo": lo,
+            "hi": hi,
+            "t0": datetime(lo.year, lo.month, lo.day, tzinfo=VN),
+            "t1": datetime(hi.year, hi.month, hi.day, tzinfo=VN) + timedelta(days=1),
+            "regions": region,
+            "bounds": "[)" if k["higher_is_better"] else "(]",
+            "limit": limit,
+        },
+    ).mappings()
+    return {
+        "kpi": k,
+        "source": s,
+        "level": level,
+        "period": {"from": lo, "to": hi},
+        "items": [dict(r) for r in rows],
+    }

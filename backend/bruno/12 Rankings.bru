@@ -1,0 +1,24 @@
+meta {
+  name: 12 Rankings
+  type: http
+  seq: 12
+}
+
+get {
+  url: {{baseUrl}}/api/v1/rankings?kpi=cssr&level=ward&from=2026-10-15&to=2026-10-15&limit=5
+  body: none
+  auth: none
+}
+
+tests {
+  test("status 200", function() {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.source.source_code).to.equal("SIM-4G-2026-10");
+    expect(body.source.data_nature).to.equal("simulated");
+    expect(body.period.from).to.equal("2026-10-15");
+    expect(body.items.length).to.equal(5);
+    expect(body.items.map((i) => i.rank)).to.eql([1, 2, 3, 4, 5]);
+    expect(body.items.every((i, k) => k === 0 || body.items[k - 1].value <= i.value)).to.equal(true);
+  });
+}
