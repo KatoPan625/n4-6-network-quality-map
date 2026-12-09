@@ -44,7 +44,7 @@ flowchart LR
 | CSDL | PostgreSQL 17 + PostGIS 3.5, image `postgis/postgis:17-3.5`, container `n46-postgis`, `restart: unless-stopped` | Lưu dữ liệu gốc, tính tổng hợp, ranh giới |
 | API | FastAPI, SQLAlchemy (SQL thuần qua `text()`), psycopg 3, quản lý gói bằng `uv` | Đọc và trả dữ liệu; không ghi |
 | Nạp dữ liệu | Script Python trong `backend/scripts/` | Nạp ranh giới, sinh dữ liệu mô phỏng, refresh MV |
-| Kiểm thử | pytest (26 test), Bruno (13 request), `qa_simulation.py` (35 kiểm tra), `bench_api.py` | Kiểm tra API, dữ liệu và thời gian phản hồi |
+| Kiểm thử | pytest, Bruno, `qa_simulation.py` (35 kiểm tra), `bench_api.py`, `verify_aggregation.py` (đối chiếu độc lập) | Kiểm tra API, dữ liệu và thời gian phản hồi |
 
 Quyết định chính:
 
