@@ -1,0 +1,17 @@
+meta {
+  name: 15 Exports thieu to 422
+  type: http
+  seq: 15
+}
+
+get {
+  url: {{baseUrl}}/api/v1/exports?kpi=cssr&from=2026-10-01
+  body: none
+  auth: none
+}
+
+tests {
+  test("status 422", function() {
+    expect(res.getStatus()).to.equal(422);
+  });
+}

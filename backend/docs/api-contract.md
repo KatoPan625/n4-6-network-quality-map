@@ -43,7 +43,7 @@
 | 6 | `GET /api/v1/regions/{code}/kpis` | Chuỗi thời gian KPI của 1 vùng (màn hình chi tiết) |
 | 7 | `GET /api/v1/compare` | So sánh 1 KPI giữa 2 mốc |
 | 8 | `GET /api/v1/rankings` | Xếp hạng vùng chất lượng kém theo 1 KPI trong khoảng ngày |
-| 9 | `GET /api/v1/exports` | 📝 Đã chốt (#19), chưa triển khai: xuất CSV theo khu vực, KPI, khoảng thời gian; chưa có PDF ở bản 1. Quy tắc ở mục 6 |
+| 9 | `GET /api/v1/exports` | Xuất CSV 1 KPI theo khu vực, giờ/ngày, khoảng ngày; chưa có PDF ở bản 1 |
 
 `POST /api/v1/imports` (nhập file) **không triển khai ở bản 1** (#19): dữ liệu nạp bằng script của Backend (mục 7).
 
@@ -144,12 +144,28 @@ Ví dụ: `/api/v1/rankings?kpi=cssr&level=ward&from=2026-10-01&to=2026-10-03&li
     "cell_hours_reported": 144, "cell_hours_expected": 144, "updated_at": "2026-11-19T11:04:36+07:00"}]}
 ```
 
+### 3.8 `GET /api/v1/exports`
+Tham số: `kpi` (bắt buộc, cả 4 KPI), `level` (`province` mặc định), `period_type` (`day` mặc định), `from`, `to` (ngày, quy tắc như 3.7: truyền cả hai hoặc bỏ trống cả hai, tối đa 31 ngày), `region` (lặp được), `source`.
+
+- Trả `text/csv; charset=utf-8`, UTF-8 có BOM để Excel đọc đúng tiếng Việt, xuống dòng `
+`. Tên file trong `Content-Disposition`: `n46_<kpi>_<level>_<period_type>_<from>_<to>.csv`.
+- Dòng đầu là tên cột, không có dòng ghi chú: `region_code, region_name, kpi_code, unit, period_type, period, value, status, reason, quality_level, threshold_type, cells_reported, cells_total, updated_at, source_code, data_nature, exported_at`.
+- Mỗi dòng là một vùng ở một mốc (`period`: `YYYY-MM-DD` theo ngày, `YYYY-MM-DDTHH:00:00+07:00` theo giờ), xếp theo `region_code` rồi `period`. Số liệu giống hệt `/kpi-values` ở cùng mốc.
+- Ô thiếu dữ liệu để trống, không ghi 0 (ví dụ `value` của vùng `missing` hoặc `no_positive_traffic`). `data_nature = simulated` là nhãn "Dữ liệu mô phỏng". `exported_at` là thời điểm xuất, giờ Việt Nam.
+
+Ví dụ: `/api/v1/exports?kpi=cssr&level=ward&period_type=hour&from=2026-10-02&to=2026-10-02&region=25747&region=25750&source=BE-SAMPLE` (trích 2 dòng lúc 20:00)
+```csv
+region_code,region_name,kpi_code,unit,period_type,period,value,status,reason,quality_level,threshold_type,cells_reported,cells_total,updated_at,source_code,data_nature,exported_at
+25747,Phường Thủ Dầu Một,cssr,%,hour,2026-10-02T20:00:00+07:00,97.9275,partial,,medium,team_proposed,1,2,2026-11-19T11:04:36+07:00,BE-SAMPLE,simulated,2026-12-04T22:51:03+07:00
+25750,Phường Phú Lợi,cssr,%,hour,2026-10-02T20:00:00+07:00,,ok,no_positive_traffic,,,2,2,2026-11-19T11:04:36+07:00,BE-SAMPLE,simulated,2026-12-04T22:51:03+07:00
+```
+
 ## 4. Mã lỗi
 
 | HTTP | Khi nào |
 |---|---|
-| 404 | Không có KPI, vùng hoặc nguồn theo mã; mã trong `region` không tồn tại ở cấp `level` đang chọn (`/kpi-values`, `/compare`, `/rankings`); chưa có nguồn mặc định |
-| 422 | Thiếu tham số; `at`/`from`/`to` sai định dạng, không đúng đầu giờ, hoặc ngoài khoảng dữ liệu của nguồn; `from > to`; `level`/`period_type` không hợp lệ. Riêng `/rankings`: KPI không có mức tốt/kém (`traffic`), chỉ truyền một trong `from`/`to`, khoảng quá 31 ngày, `limit` ngoài 1–50 |
+| 404 | Không có KPI, vùng hoặc nguồn theo mã; mã trong `region` không tồn tại ở cấp `level` đang chọn (`/kpi-values`, `/compare`, `/rankings`, `/exports`); chưa có nguồn mặc định |
+| 422 | Thiếu tham số; `at`/`from`/`to` sai định dạng, không đúng đầu giờ, hoặc ngoài khoảng dữ liệu của nguồn; `from > to`; `level`/`period_type` không hợp lệ. `/rankings`, `/exports`: chỉ truyền một trong `from`/`to`, khoảng quá 31 ngày. Riêng `/rankings`: KPI không có mức tốt/kém (`traffic`), `limit` ngoài 1–50 |
 | 503 | Mất kết nối CSDL, ở mọi endpoint đọc CSDL; báo sau tối đa khoảng 10 giây (`connect_timeout` 5 giây cho mỗi địa chỉ của `localhost`) |
 
 ## 5. Hiệu năng (đo 27/11/2026 trên `SIM-4G-2026-10`, máy local, 1 client, 100 lần, đã bật gzip, `scripts/bench_api.py`)
@@ -166,7 +182,7 @@ Ví dụ: `/api/v1/rankings?kpi=cssr&level=ward&from=2026-10-01&to=2026-10-03&li
 
 Từ 30/11, `/regions` giữ GeoJSON đã đơn giản hóa trong bộ nhớ sau lần gọi đầu: đo lại p50 còn 17 ms (tỉnh) và 5,7 ms (phường). Chạy lại `load_regions.py` thì phải khởi động lại API.
 
-`/rankings` (`cssr`, cả 30 ngày của `SIM-4G-2026-10`, đo 04/12 qua TestClient, 10 lần): p50 70 ms cấp phường, 18 ms cấp tỉnh.
+`/rankings` (`cssr`, cả 30 ngày của `SIM-4G-2026-10`, đo 04/12 qua TestClient, 10 lần): p50 70 ms cấp phường, 18 ms cấp tỉnh. `/exports` lớn nhất (theo giờ, 168 phường, 30 ngày): 120.960 dòng, khoảng 23 MB chưa nén, 3 giây.
 
 Số đo quy mô lab, không phải chỉ tiêu nghiệm thu. API đọc 2 materialized view `mv_region_kpi`, `mv_region_kpi_daily`. Sau mỗi lần nạp dữ liệu hoặc ngưỡng phải chạy `db/N4.6_Refresh_Materialized_Views.sql`, nếu không API trả số cũ (`load_sample.py` và `generate_simulation.py` tự refresh).
 
@@ -191,11 +207,11 @@ Số đo quy mô lab, không phải chỉ tiêu nghiệm thu. API đọc 2 mater
 
 ### Còn mở (chưa chốt)
 
-Không còn điểm mở. `/exports` đã chốt quy tắc, chưa triển khai.
+Không còn điểm mở.
 
 ## 7. Công cụ kèm theo
 
 - Nạp dữ liệu: `uv run python scripts/load_regions.py` (ranh giới), `uv run python scripts/load_sample.py` (BE-SAMPLE, dùng cho pytest), `uv run python scripts/generate_simulation.py` (SIM-4G-2026-10) rồi `uv run python scripts/qa_simulation.py` (35 kiểm tra).
-- `bruno/`: 13 request mẫu có test trên nguồn mặc định SIM-4G, chạy `npx @usebruno/cli run --env local` trong thư mục `bruno`.
+- `bruno/`: 15 request mẫu có test trên nguồn mặc định SIM-4G, chạy `npx @usebruno/cli run --env local` trong thư mục `bruno`.
 - `scripts/verify_aggregation.py`: tính lại số liệu từ `cell_kpi_values` (không qua view) và đối chiếu với `/kpi-values`, `/compare`, `/regions/{code}/kpis`, `/rankings`; báo lỗi nếu lệch. Các ca BE-SAMPLE chạy trong pytest.
 - `scripts/bench_api.py`: đo p50/p95 ở quy mô lab, chỉ là baseline; dừng nếu nguồn mặc định chưa có dữ liệu SIM-4G.

@@ -42,7 +42,14 @@ $reqs = @(
     'expect(body.items.length).to.equal(5);',
     'expect(body.items.map((i) => i.rank)).to.eql([1, 2, 3, 4, 5]);',
     'expect(body.items.every((i, k) => k === 0 || body.items[k - 1].value <= i.value)).to.equal(true);')),
-  @("13 Rankings traffic 422", "/api/v1/rankings?kpi=traffic&from=2026-10-01&to=2026-10-03", 422, @())
+  @("13 Rankings traffic 422", "/api/v1/rankings?kpi=traffic&from=2026-10-01&to=2026-10-03", 422, @()),
+  @("14 Exports CSV",     "/api/v1/exports?kpi=cssr&from=2026-10-15&to=2026-10-15", 200, @(
+    'expect(res.getHeader("content-type")).to.contain("text/csv");',
+    'const lines = String(res.getBody()).trim().split(/\r?\n/);',
+    'expect(lines[0]).to.match(/^region_code,.*,source_code,data_nature,exported_at$/);',
+    'expect(lines.length).to.equal(35);',
+    'expect(lines[1]).to.contain(",SIM-4G-2026-10,simulated,");')),
+  @("15 Exports thieu to 422", "/api/v1/exports?kpi=cssr&from=2026-10-01", 422, @())
 )
 $i = 0
 foreach ($r in $reqs) {

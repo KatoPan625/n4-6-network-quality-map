@@ -57,7 +57,7 @@ def test_bad_params():
 
 def test_range_longer_than_limit_is_422(monkeypatch):
     # chua co nguon nao dai hon 31 ngay: ha gioi han xuong 2 de thu khoang 3 ngay cua BE-SAMPLE
-    monkeypatch.setattr(routes_kpi, "MAX_RANKING_DAYS", 2)
+    monkeypatch.setattr(routes_kpi, "MAX_RANGE_DAYS", 2)
     res = get(kpi="cssr")
     assert res.status_code == 422
     assert "toi da 2 ngay" in res.json()["detail"]

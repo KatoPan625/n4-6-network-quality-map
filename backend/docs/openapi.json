@@ -538,6 +538,148 @@
         }
       }
     },
+    "/api/v1/exports": {
+      "get": {
+        "tags": [
+          "kpi"
+        ],
+        "summary": "Exports",
+        "description": "Xuat CSV gia tri 1 KPI cua cac vung theo gio hoac ngay trong khoang ngay (toi da 31 ngay).\n\nCung so lieu voi /kpi-values. Dong dau la ten cot; UTF-8 co BOM de Excel doc dung tieng Viet.",
+        "operationId": "exports_api_v1_exports_get",
+        "parameters": [
+          {
+            "name": "kpi",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Kpi"
+            }
+          },
+          {
+            "name": "level",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "province",
+                "ward"
+              ],
+              "type": "string",
+              "default": "province",
+              "title": "Level"
+            }
+          },
+          {
+            "name": "period_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "hour",
+                "day"
+              ],
+              "type": "string",
+              "default": "day",
+              "title": "Period Type"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "'YYYY-MM-DD' (gio VN)",
+              "title": "From"
+            },
+            "description": "'YYYY-MM-DD' (gio VN)"
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "'YYYY-MM-DD' (gio VN), gom ca ngay nay",
+              "title": "To"
+            },
+            "description": "'YYYY-MM-DD' (gio VN), gom ca ngay nay"
+          },
+          {
+            "name": "region",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Loc theo ma vung, lap duoc",
+              "title": "Region"
+            },
+            "description": "Loc theo ma vung, lap duoc"
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Ma nguon du lieu; bo trong = nguon mac dinh (is_default)",
+              "title": "Source"
+            },
+            "description": "Ma nguon du lieu; bo trong = nguon mac dinh (is_default)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "File CSV UTF-8 co BOM",
+            "content": {
+              "text/csv": {}
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/health": {
       "get": {
         "tags": [
