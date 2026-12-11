@@ -192,26 +192,26 @@ Mở từ nút `📊 So sánh` trên `FilterBar` hoặc từ nút `📊 So sánh
 ```mermaid
 flowchart TD
     Start["Mở ứng dụng (localhost:5173)"] --> Init["Gọi song song /kpis, /sources, /regions?level=province"]
-    Init --> DefaultAt["Chọn nguồn is_default (SIM-4G-2026-10)\nĐặt mốc mặc định 20:00 ngày đầu & gọi /kpi-values"]
+    Init --> DefaultAt["Chọn nguồn is_default (SIM-4G-2026-10)<br/>Đặt mốc mặc định 20:00 ngày đầu & gọi /kpi-values"]
     DefaultAt --> Map["Hiển thị Bản đồ 34 tỉnh + Chú giải (Legend)"]
 
-    Map -->|"Đổi KPI / Chu kỳ / Giờ / Nguồn"| Filter["Cập nhật biên min/max; reset mốc nếu ngoài nguồn\nChỉ gọi /kpi-values + setStyle (giữ nguyên zoom)"]
+    Map -->|"Đổi KPI / Chu kỳ / Giờ / Nguồn"| Filter["Cập nhật biên min/max; reset mốc nếu ngoài nguồn<br/>Chỉ gọi /kpi-values + setStyle (giữ nguyên zoom)"]
     Filter --> Map
 
-    Map -->|"Click TP.HCM (mã 79) ở cấp tỉnh"| Drill["Gọi /regions?level=ward & /kpi-values?level=ward\nZoom vào 168 phường/xã TP.HCM"]
+    Map -->|"Click TP.HCM (mã 79) ở cấp tỉnh"| Drill["Gọi /regions?level=ward & /kpi-values?level=ward<br/>Zoom vào 168 phường/xã TP.HCM"]
     Drill -->|"Bấm 'Quay lại cấp Tỉnh'"| Map
 
     Map -->|"Bấm 'Xếp hạng kém' (3 KPI chất lượng)"| Rank["Mở RankingsPanel -> gọi /rankings (<= 31 ngày)"]
     Rank -->|"Click 1 vùng trong bảng"| Focus["Zoom bản đồ tới vùng & highlight"]
     Focus --> Detail
 
-    Map -->|"Click tỉnh khác / phường / 'Biểu đồ TP.HCM'"| Detail["Mở RegionModal -> gọi /regions/{code}/kpis\nVẽ biểu đồ chuỗi thời gian (Chart.js)"]
+    Map -->|"Click tỉnh khác / phường / 'Biểu đồ TP.HCM'"| Detail["Mở RegionModal -> gọi /regions/{code}/kpis<br/>Vẽ biểu đồ chuỗi thời gian (Chart.js)"]
     Drill -->|"Click 1 phường"| Detail
 
-    Detail -->|"Bấm 'So sánh mốc khác'"| Compare["Mở CompareView -> gọi /compare (A vs B)\nBảng + Biểu đồ cột nhóm + Delta"]
+    Detail -->|"Bấm 'So sánh mốc khác'"| Compare["Mở CompareView -> gọi /compare (A vs B)<br/>Bảng + Biểu đồ cột nhóm + Delta"]
     Map -->|"Bấm 'So sánh' trên FilterBar"| Compare
 
-    Map -->|"Bấm 'Xuất CSV'"| Export["Mở Popover chọn vùng & khoảng ngày (<= 31 ngày)\nTải GET /api/v1/exports (.csv UTF-8 BOM)"]
+    Map -->|"Bấm 'Xuất CSV'"| Export["Mở Popover chọn vùng & khoảng ngày (<= 31 ngày)<br/>Tải GET /api/v1/exports (.csv UTF-8 BOM)"]
     Compare -->|"Bấm 'Xuất CSV'"| Export
 ```
 
@@ -224,3 +224,60 @@ flowchart TD
 4. **Xem chi tiết vùng (`/api/v1/regions/{code}/kpis`):** Khi bấm vào một vùng, `RegionModal` hiển thị giá trị mốc hiện tại, trạng thái dữ liệu và biểu đồ chuỗi thời gian (giờ/ngày) toàn bộ khoảng nguồn.
 5. **So sánh hai mốc A vs B (`/api/v1/compare`):** Từ thanh công cụ hoặc từ màn chi tiết vùng, người dùng chọn hai mốc `a` và `b` (ví dụ trước và trong ngày sự cố `15/10/2026`) để đối chiếu `value_a`, `value_b`, `delta`, tỷ lệ `%` và xu hướng cải thiện/suy giảm.
 6. **Xuất báo cáo CSV (`/api/v1/exports`):** Từ màn bản đồ hoặc màn so sánh, mở Popover chọn phạm vi (cấp vùng, chọn tất cả hoặc các mã vùng cụ thể), KPI, chu kỳ (`hour`/`day`), khoảng ngày `from` – `to` (tối đa 31 ngày) và bấm tải về tệp `.csv` UTF-8 có BOM.
+
+---
+
+## 4. Bảng trạng thái hiển thị (State Matrix)
+
+Quy định xử lý đồng nhất cho cả **7 trạng thái** trên Bản đồ (`MapView` + `Legend` + `Tooltip`), Chi tiết (`RegionModal`), So sánh (`CompareView`), Xếp hạng (`RankingsPanel`) và Xuất CSV (`GET /api/v1/exports`):
+
+| # | Trạng thái | Điều kiện dữ liệu / API | Bản đồ (`MapView`) & Tooltip | Chi tiết (`RegionModal`) / So sánh (`CompareView`) / Xếp hạng (`RankingsPanel`) / CSV |
+| --- | --- | --- | --- | --- |
+| 1 | **`ok`** (Đủ dữ liệu, có ngưỡng) | `status: "ok"`, `value !== null`, `quality_level` thuộc `good` / `medium` / `poor` | Tô màu đặc theo ngưỡng `team_proposed`: Tốt `#10b981` (xanh lá), Trung bình `#f59e0b` (vàng cam), Kém `#ef4444` (đỏ); viền liền `#334155`. Tooltip hiện giá trị + đơn vị, badge mức chất lượng, `● Đầy đủ (OK)`. | • `RegionModal`: Vẽ điểm nối liên tục trên đường.<br>• `CompareView`: Hiển thị `value_a`/`value_b` + `delta` tô màu cải thiện/suy giảm.<br>• `RankingsPanel`: Xếp hạng bình thường theo trọng số traffic và `poor_hours`.<br>• CSV: Ghi đầy đủ `value`, `status=ok`, `quality_level`. |
+| 2 | **`partial`** (Thiếu một phần cell) | `status: "partial"`, `value !== null`, vẫn có `quality_level` và `cells_reported < cells_total` (theo ngày: `cell_hours_reported < cell_hours_expected`) | **Vẫn tô màu nền theo `quality_level`**, nhưng thêm **viền nét đứt màu cam** (`color: '#d97706'`, `weight: 2.5`, `dashArray: '5, 5'`). Tooltip hiển thị `Dữ liệu một phần (x/y cell)` kèm cảnh báo thiếu cell. | • `RegionModal`: Vẫn vẽ giá trị trên biểu đồ, tooltip điểm ghi rõ `(Một phần: x/y cell)`.<br>• `CompareView`: Hiện giá trị kèm huy hiệu cảnh báo `⚠ partial` ở mốc bị thiếu cell.<br>• `RankingsPanel`: **Vẫn tham gia xếp hạng** nhưng gắn cờ cảnh báo `partial` + `cell_hours_reported/cell_hours_expected`.<br>• CSV: Ghi `value`, `status=partial`, `cells_reported/cells_total`. |
+| 3 | **`missing`** (Không có dữ liệu) | `status: "missing"`, `value: null`, `quality_level: null` | Tô **màu xám `#9ca3af`**, viền mặc định. Tooltip và thông báo hiển thị rõ **"Không có dữ liệu"** — **tuyệt đối không quy đổi hay hiển thị thành `0`** (vì `0` là số đo thật). | • `RegionModal`: Ngắt nét biểu đồ tại điểm `null` (`spanGaps: false`), tooltip ghi `"Không có dữ liệu (status: missing)"`.<br>• `CompareView`: Cột mốc thiếu ghi `"Không có dữ liệu"`, cột `delta` để **`—`** (`null`).<br>• `RankingsPanel`: **Không xuất hiện** trong danh sách (API bỏ qua vùng thiếu dữ liệu cả khoảng).<br>• CSV: **Để trống ô `value`**, không ghi `0`. |
+| 4 | **`no_positive_traffic`** (Không có lưu lượng) | `reason: "no_positive_traffic"`, `value: null`, `quality_level: null` | Tô **màu xám xanh `#64748b`**. Tooltip hiển thị thông báo tách riêng: **"Không có lưu lượng (traffic = 0)"** và giải thích không tính được trung bình có trọng số traffic. | • `RegionModal`: Ngắt nét tại điểm `null`, phân biệt nguyên nhân do lưu lượng bằng 0.<br>• `CompareView`: Ghi rõ `"Không có lưu lượng"`, `delta` để **`—`**.<br>• `RankingsPanel`: **Không xuất hiện** trong bảng xếp hạng.<br>• CSV: **Để trống ô `value`**, cột `reason` ghi `no_positive_traffic`. |
+| 5 | **Chưa có ngưỡng / KPI định lượng** (`quality_level: null` dù có `value`) | `value !== null` và `quality_level: null`: gồm KPI không đánh giá tốt/kém (`is_quality_kpi: false`, như `traffic`) hoặc KPI chất lượng chưa nạp ngưỡng | • Với `is_quality_kpi: false` (`traffic`): Tô **màu đơn sắc trung tính `#38bdf8`**, **không phân loại Tốt/Trung bình/Kém**, ẩn dòng `"Chất lượng"` trên Tooltip.<br>• Với KPI chất lượng chưa có ngưỡng: Tô màu xám trung tính `#94a3b8`, ghi `"Chưa có ngưỡng đánh giá"`. | • `RegionModal`: Vẽ chuỗi giá trị bình thường (trục Y bắt đầu từ `0` với KPI không phân loại chất lượng).<br>• `CompareView`: Hiển thị `value_a`, `value_b` và `delta` trung tính (không tô xanh/đỏ tốt-xấu).<br>• `RankingsPanel`: **Vô hiệu hóa / không hỗ trợ** khi chọn `traffic` (tránh lỗi `422` từ API).<br>• CSV: Xuất giá trị bình thường, ô `quality_level` & `threshold_type` để trống. |
+| 6 | **Lỗi API / Ràng buộc thời gian** | HTTP `422` (sai định dạng `at`, ngoài `[period_from, period_to)`, khoảng `from`–`to` > 31 ngày hoặc thiếu 1 đầu ở `/rankings`/`/exports`, gọi `/rankings` với `traffic`), `404`, `503` (mất CSDL), `500`/`502` / mất mạng | Banner cảnh báo phía trên bản đồ tách biệt 3 luồng (`initError`, `geoJsonError`, `kpiError`) để không ghi đè lỗi khởi động; giữ nguyên ranh giới bản đồ đã tải và kèm nút thử lại / đóng. Chủ động chặn trước lỗi `422` bằng `min`/`max`, `disabled` nút tiến-lùi, và kiểm tra tối đa 31 ngày ở UI. | • `RegionModal` / `CompareView` / `RankingsPanel` / `Export`: Hiển thị hộp lỗi rõ ràng ngay trong modal/drawer kèm nguyên nhân từ `detail` của API và nút `[ Thử lại ]`. Với ràng buộc > 31 ngày hoặc thiếu `from`/`to`, nút tải/xem báo lỗi ngay trên form trước khi gọi API. |
+| 7 | **Đang tải (`loading`)** | Đang chờ phản hồi bất đồng bộ từ API | Tách biệt cờ `loadingGeoJson` và `loadingKpi` (`isLoading = loadingGeoJson || loadingKpi`). Hiện badge `"Đang cập nhật..."` trên `FilterBar`. **Giữ nguyên góc nhìn/zoom hiện tại của bản đồ** khi đang tải số liệu KPI mới. | • `RegionModal` / `CompareView` / `RankingsPanel`: Hiện trạng thái `"Đang tải dữ liệu..."` trong vùng nội dung; khóa tạm nút thao tác trùng lặp khi đang tải CSV để tránh bấm nhiều lần. |
+
+---
+
+## 5. Quy tắc hiển thị 4 thông tin nghiệm thu cho mỗi KPI
+
+Theo tiêu chí nghiệm thu dự án (và mục 1 của [`backend/docs/backend-design.md`](../../backend/docs/backend-design.md)), mỗi chỉ số KPI (`cssr`, `service_drop_all`, `user_throughput`, `traffic`) đọc động từ `GET /api/v1/kpis` và phải hiển thị đầy đủ **4 yếu tố bắt buộc** trên giao diện:
+
+| KPI (`kpi_code`) | 1. Đơn vị đo (`unit`) | 2. Thời gian cập nhật (`updated_at`) | 3. Chú giải (`Legend`) | 4. Cách tính / Công thức tổng hợp (`calculation_method`, `aggregation_rule`) |
+| --- | --- | --- | --- | --- |
+| **`cssr`**<br>*(Call Setup Success Rate / A1)* | **`%`** | Lấy `max(updated_at)` khác `null` trong mảng `items` (giờ VN `+07:00`) | Thang màu 3 mức theo `team_proposed` (`good` ≥ 98%, `medium` 95–98%, `poor` < 95%); các trạng thái `partial`, `no_positive_traffic`, `missing`; nhãn **"Dữ liệu mô phỏng"**; nguồn ranh giới | **Cấp cell (mô phỏng):** `(ΣRRC.ConnEstabSucc / ΣRRC.ConnEstabAtt) × (S1SIG.ConnEstabSucc / S1SIG.ConnEstabAtt) × (ΣERAB.EstabInitSuccNbr / ΣERAB.EstabInitAttNbr) × 100`.<br>**Tổng hợp vùng:** `Σ(KPI × traffic) / Σ traffic` (`traffic_weighted`). Ghi chú CSSR là tên Mentor dùng cho `A1` (`3GPP TS 32.450 V19.0.0`, mục 6.1.1). |
+| **`service_drop_all`**<br>*(Service Drop All)* | **`%`** | Lấy `max(updated_at)` khác `null` trong mảng `items` (giờ VN `+07:00`) | Thang màu 3 mức đảo chiều `higher_is_better: false` theo `team_proposed` (`good` ≤ 2%, `medium` > 2–≤ 5%, `poor` > 5%); trạng thái `partial`/`missing`/`no_positive_traffic`; nhãn **"Dữ liệu mô phỏng"** | **Cấp cell (mô phỏng):** `Số E-RAB giải phóng bất thường còn dữ liệu trong buffer / Tổng số E-RAB giải phóng × 100`.<br>**Tổng hợp vùng:** `Σ(KPI × traffic) / Σ traffic` (`traffic_weighted`). Ghi rõ đây là công thức vận hành nhóm chọn, **không phải** công thức `events/second` của 3GPP mục 6.2.1. |
+| **`user_throughput`**<br>*(User Throughput Downlink)* | **`Mbps`** | Lấy `max(updated_at)` khác `null` trong mảng `items` (giờ VN `+07:00`) | Thang màu 3 mức theo `team_proposed` (`good` ≥ 16 Mbps, `medium` 5–16 Mbps, `poor` < 5 Mbps); trạng thái `partial`/`missing`/`no_positive_traffic`; nhãn **"Dữ liệu mô phỏng"** | **Cấp cell (mô phỏng):** `(ThpVolDl / ThpTimeDl) / 1000` (quy đổi kbit/s → Mbps theo `3GPP TS 32.450 V19.0.0`, mục 6.3.1).<br>**Tổng hợp vùng:** `Σ(KPI × traffic) / Σ traffic` (`traffic_weighted`). |
+| **`traffic`**<br>*(Traffic Volume)* | **`GB`** *(thập phân `10^9` byte)* | Lấy `max(updated_at)` khác `null` trong mảng `items` (giờ VN `+07:00`) | Hiển thị màu đơn sắc trung tính (`#38bdf8`), ghi rõ **"Chỉ số định lượng (không phân loại chất lượng)"**; trạng thái `partial`/`missing`; nhãn **"Dữ liệu mô phỏng"** | **Cấp cell (mô phỏng):** Tổng lượng traffic của cell trong 1 giờ (GB thập phân, không dùng GiB).<br>**Tổng hợp vùng:** Cộng tổng `SUM(Traffic_cell)` (`aggregation_rule: "sum"`); dùng làm trọng số cho 3 KPI chất lượng. |
+
+### Vị trí hiển thị 4 yếu tố trên các màn hình giao diện
+
+| Thành phần nghiệm thu | Vị trí hiển thị trên UI |
+| --- | --- |
+| **1. Đơn vị đo** | • Sau tên KPI trong dropdown chọn KPI (`FilterBar`, `RegionModal`, `CompareView`, `RankingsPanel`, `Export`).<br>• Thẻ badge nổi bật ở phần đầu khung `Legend`.<br>• Tooltip bản đồ cạnh giá trị số, trục tung (`Y-axis`) và tooltip biểu đồ `Chart.js`.<br>• Cột `unit` trong tệp CSV xuất ra. |
+| **2. Thời gian cập nhật** | • Dòng **`Cập nhật:`** trong khung `Legend` (tính `max(updated_at)` khác `null` trên toàn bộ `items`, hiển thị giờ Việt Nam `+07:00`).<br>• Dòng thông tin mốc đang chọn trong `RegionModal`.<br>• Cột `updated_at` trong tệp CSV (cùng mốc `exported_at`). |
+| **3. Chú giải (`Legend`)** | • Khung `Legend` cố định góc dưới bên phải bản đồ (`MapView`), luôn hiển thị đồng thời: tên & đơn vị KPI, mốc `at` & `updated_at`, hộp cảnh báo **"Dữ liệu mô phỏng"** kèm `source_code` + `data_nature`, quy ước màu mức chất lượng ghi rõ **`team_proposed`** (không gọi là chuẩn), ký hiệu viền nét đứt `partial`, màu xám `no_positive_traffic`/`missing` và bản quyền ranh giới dưới chân bản đồ. |
+| **4. Cách tính & Công thức tổng hợp** | • Biểu tượng `(i) Cách tính` ngay cạnh đơn vị KPI trong `Legend` (bấm/rê để xem popover nội dung `kpi.calculation_method`, `kpi.reference_name` và công thức tổng hợp `kpi.aggregation_rule` đọc trực tiếp từ `GET /api/v1/kpis`).<br>• Dòng tóm tắt `"Tổng hợp vùng & Cách tính"` ngay dưới thanh chọn KPI trong `RegionModal`, `RankingsPanel` và `CompareView`. |
+
+---
+
+## 6. Đề xuất thư viện biểu đồ & Phân công triển khai (Rà soát cùng Đạt và An)
+
+### 6.1. Đề xuất thư viện biểu đồ cho màn So sánh (`CompareView`)
+- **Lựa chọn đề xuất:** Tiếp tục sử dụng **`Chart.js`** (`chart.js` phiên bản `^4.6.1`, có thể dùng trực tiếp `chart.js/auto` qua `useRef` giống `RegionModal.jsx` hoặc kết hợp wrapper `react-chartjs-2`).
+- **Căn cứ kỹ thuật:**
+  1. **Đã có sẵn và chạy ổn định trong dự án:** `chart.js` đã được cài đặt trong `frontend/package.json` và vận hành mượt trên `RegionModal.jsx`; tái sử dụng giúp **không tăng kích thước bundle** và không phải thêm thư viện phụ thuộc mới (như Recharts hay ECharts).
+  2. **Đáp ứng đủ nhu cầu màn So sánh:** Hỗ trợ sẵn **Grouped Bar Chart** (cột nhóm đặt cạnh nhau cho `value_a` và `value_b` của các tỉnh/phường), kết hợp cấu hình `scales` tự động theo `valid_min` và `tooltip` tùy biến để in rõ `delta`, tỷ lệ `%`, trạng thái `partial`/`missing` và chiều cải thiện theo `higher_is_better`.
+  3. **Đồng bộ giao diện & hiệu năng:** Giữ nhất quán phong cách hiển thị, font chữ và bảng màu giữa biểu đồ chuỗi thời gian (`RegionModal`) và biểu đồ so sánh (`CompareView`).
+
+### 6.2. Phân công triển khai (theo quyết định đã chốt tại Issue #19)
+
+| Thành viên | Phần việc phụ trách trong giai đoạn triển khai tiếp theo | Đầu ra & kiểm tra |
+| --- | --- | --- |
+| **Đức** (`@DucTran0810`) | • Thiết kế giao diện (`frontend/docs/design.md`).<br>• Triển khai code giao diện và biểu đồ **So sánh (`CompareView`, `/api/v1/compare`)** bằng `Chart.js`.<br>• Triển khai **Bảng xếp hạng vùng chất lượng kém (`RankingsPanel`, `/api/v1/rankings`)**, chức năng **Xuất báo cáo CSV (`GET /api/v1/exports`)**, mở rộng `RegionModal` và hiển thị công thức `calculation_method` trên UI. | Đạt CI (`npm run lint` 0 lỗi, `npm run build` thành công) và kiểm thử thực tế khớp 7 trạng thái + 4 tiêu chí KPI. |
+| **Vũ** | • Chuẩn bị/rà soát dữ liệu mô phỏng (phân hóa vùng, ca `partial`, `missing`, `no_positive_traffic`, sự cố 15/10).<br>• Kiểm tra đối chiếu giá trị, xếp hạng, `delta` và tệp CSV xuất ra từ giao diện so với số liệu kiểm thử độc lập. | Xác nhận số liệu trên bản đồ, bảng xếp hạng, màn so sánh và CSV khớp dữ liệu nguồn. |
+| **An** (`@KatoPan625`) & **Đạt** | • An rà soát sự khớp nhau giữa thiết kế giao diện với hợp đồng API `backend/docs/api-contract.md`.<br>• Đạt rà soát nghiệp vụ `FR-02`–`FR-07` và ghép nội dung vào tài liệu thiết kế tổng hợp `docs/DESIGN.md` trước hạn **12/12/2026**. | Duyệt & merge PR của Issue #17 vào `main`. |
