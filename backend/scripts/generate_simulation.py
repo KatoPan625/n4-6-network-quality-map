@@ -179,6 +179,8 @@ ON CONFLICT (cell_code) DO NOTHING
 # 5. HOURLY LOAD FACTOR
 # ============================================================
 
+# Reuse load_factor() from backend/scripts/load_sample.py. The hourly load curve is
+# intentionally shared with BE-SAMPLE; see the simulation methodology notes.
 
 # ============================================================
 # 6. CELL CHARACTERISTICS

@@ -53,31 +53,6 @@ def check(name, condition, detail=""):
     print(f"[{status}] {name} {detail}")
 
 
-def classify_kpi(kpi: str, value: float) -> str:
-    if kpi == "cssr":
-        if value >= 98:
-            return "Good"
-        if value >= 95:
-            return "Medium"
-        return "Poor"
-
-    if kpi == "service_drop_all":
-        if value <= 2:
-            return "Good"
-        if value <= 5:
-            return "Medium"
-        return "Poor"
-
-    if kpi == "user_throughput":
-        if value >= 16:
-            return "Good"
-        if value >= 5:
-            return "Medium"
-        return "Poor"
-
-    raise ValueError(f"Unsupported KPI: {kpi}")
-
-
 # ============================================================
 # 2. DATABASE QA
 # ============================================================
@@ -358,47 +333,15 @@ with psycopg.connect(dsn) as conn, conn.cursor() as cur:
     # ----------------------------------------------------
 
     regional_sql = """
-        WITH traffic_by_cell AS (
-            SELECT
-                v.cell_id,
-                v.period_start,
-                v.value AS traffic
-            FROM n46.cell_kpi_values v
-            JOIN n46.data_sources s USING (source_id)
-            JOIN n46.kpis k USING (kpi_id)
-            WHERE s.source_code = %s
-              AND k.kpi_code = 'traffic'
-              AND v.status = 'ok'
-              AND v.value > 0
-        ),
-        regional_values AS (
-            SELECT
-                r.region_code,
-                k.kpi_code,
-                SUM(v.value * t.traffic)
-                    / NULLIF(SUM(t.traffic), 0) AS weighted_value
-            FROM n46.cell_kpi_values v
-            JOIN n46.data_sources s USING (source_id)
-            JOIN n46.cells c USING (cell_id)
-            JOIN n46.kpis k USING (kpi_id)
-            JOIN traffic_by_cell t
-              ON t.cell_id = v.cell_id
-             AND t.period_start = v.period_start
-            JOIN n46.regions r
-              ON r.region_id = CASE
-                  WHEN %s = 'ward' THEN c.ward_id
-                  ELSE c.province_id
-              END
-            WHERE s.source_code = %s
-              AND v.period_start = %s
-              AND k.kpi_code = %s
-              AND v.status = 'ok'
-              AND v.value IS NOT NULL
-            GROUP BY r.region_code, k.kpi_code
-        )
-        SELECT region_code, weighted_value
-        FROM regional_values
-        WHERE weighted_value IS NOT NULL
+        SELECT region_code, quality_level, COUNT(*)
+        FROM n46.mv_region_kpi
+        WHERE source_code = %s
+          AND period_start = %s
+          AND region_level = %s
+          AND kpi_code = %s
+          AND quality_level IN ('good', 'medium', 'poor')
+        GROUP BY region_code, quality_level
+        ORDER BY quality_level, region_code
     """
 
     regional_kpis = (
@@ -406,6 +349,12 @@ with psycopg.connect(dsn) as conn, conn.cursor() as cur:
         "service_drop_all",
         "user_throughput",
     )
+
+    quality_labels = {
+        "good": "Good",
+        "medium": "Medium",
+        "poor": "Poor",
+    }
 
     for timestamp in CHECK_TIMESTAMPS:
         timestamp_utc = timestamp.astimezone(ZoneInfo("UTC"))
@@ -416,26 +365,16 @@ with psycopg.connect(dsn) as conn, conn.cursor() as cur:
             for kpi in regional_kpis:
                 cur.execute(
                     regional_sql,
-                    (
-                        SOURCE,
-                        level,
-                        SOURCE,
-                        timestamp_utc,
-                        kpi,
-                    ),
+                    (SOURCE, timestamp_utc, level, kpi),
                 )
 
                 regional_rows = cur.fetchall()
+                counts = {label: 0 for label in quality_labels.values()}
 
-                counts = {
-                    "Good": 0,
-                    "Medium": 0,
-                    "Poor": 0,
-                }
-
-                for region_code, value in regional_rows:
-                    quality = classify_kpi(kpi, float(value))
-                    counts[quality] += 1
+                for _region_code, quality_level, amount in regional_rows:
+                    label = quality_labels.get(quality_level)
+                    if label is not None:
+                        counts[label] += amount
 
                 total = sum(counts.values())
 
@@ -449,14 +388,10 @@ with psycopg.connect(dsn) as conn, conn.cursor() as cur:
 
                 for label, amount in counts.items():
                     ratio = amount / total * 100 if total else 0
-
                     print(f"  {label}: {amount}/{total} ({ratio:.2f}%)")
 
                 if timestamp == CHECK_TIMESTAMPS[1] and kpi == "cssr":
-                    if level == "ward":
-                        minimum = 15
-                    else:
-                        minimum = 3
+                    minimum = 15 if level == "ward" else 3
 
                     for label, amount in counts.items():
                         check(
