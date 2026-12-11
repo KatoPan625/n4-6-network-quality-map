@@ -32,6 +32,12 @@ POOR_WARDS = ("25760", "25768")
 INCIDENT_START = datetime(2026, 10, 15, 20, 0, tzinfo=VN)
 INCIDENT_END = datetime(2026, 10, 15, 23, 0, tzinfo=VN)
 
+CHECK_TIMESTAMPS = (
+    datetime(2026, 10, 2, 20, 0, tzinfo=VN),
+    datetime(2026, 10, 15, 20, 0, tzinfo=VN),
+)
+
+
 INCIDENT_NOTE = "SIMULATED_INCIDENT_2026-10-15"
 
 dsn = settings.database_url.replace("postgresql+psycopg", "postgresql")
@@ -323,6 +329,78 @@ with psycopg.connect(dsn) as conn, conn.cursor() as cur:
             )
 
     # ----------------------------------------------------
+    # 2.8.2. Regional quality distribution
+    # ----------------------------------------------------
+
+    regional_sql = """
+        SELECT region_code, quality_level, COUNT(*)
+        FROM n46.mv_region_kpi
+        WHERE source_code = %s
+          AND period_start = %s
+          AND region_level = %s
+          AND kpi_code = %s
+          AND quality_level IN ('good', 'medium', 'poor')
+        GROUP BY region_code, quality_level
+        ORDER BY quality_level, region_code
+    """
+
+    regional_kpis = (
+        "cssr",
+        "service_drop_all",
+        "user_throughput",
+    )
+
+    quality_labels = {
+        "good": "Good",
+        "medium": "Medium",
+        "poor": "Poor",
+    }
+
+    for timestamp in CHECK_TIMESTAMPS:
+        timestamp_utc = timestamp.astimezone(ZoneInfo("UTC"))
+
+        print(f"\nRegional distribution at {timestamp}")
+
+        for level in ("ward", "province"):
+            for kpi in regional_kpis:
+                cur.execute(
+                    regional_sql,
+                    (SOURCE, timestamp_utc, level, kpi),
+                )
+
+                regional_rows = cur.fetchall()
+                counts = {label: 0 for label in quality_labels.values()}
+
+                for _region_code, quality_level, amount in regional_rows:
+                    label = quality_labels.get(quality_level)
+                    if label is not None:
+                        counts[label] += amount
+
+                total = sum(counts.values())
+
+                print(
+                    f"{level} | {kpi} | "
+                    f"Good={counts['Good']} "
+                    f"Medium={counts['Medium']} "
+                    f"Poor={counts['Poor']} "
+                    f"Total={total}"
+                )
+
+                for label, amount in counts.items():
+                    ratio = amount / total * 100 if total else 0
+                    print(f"  {label}: {amount}/{total} ({ratio:.2f}%)")
+
+                if timestamp == CHECK_TIMESTAMPS[1] and kpi == "cssr":
+                    minimum = 15 if level == "ward" else 3
+
+                    for label, amount in counts.items():
+                        check(
+                            f"CSSR {level} {label} minimum",
+                            amount >= minimum,
+                            f"({amount}/{minimum})",
+                        )
+
+    # ----------------------------------------------------
     # 2.9. Zero traffic
     # ----------------------------------------------------
 
@@ -423,7 +501,7 @@ with psycopg.connect(dsn) as conn, conn.cursor() as cur:
         check("Synthetic data nature", data_nature == "simulated")
         check("Simulation source type", source_type == "simulation")
         check("Timezone", timezone_name == "Asia/Ho_Chi_Minh")
-        check("Method version", method_version == "sim-4g-v1.0")
+        check("Method version", method_version == "sim-4g-v1.1")
         check("Random seed", random_seed == 202610)
         check("Metadata start", period_from == expected_min)
         check("Metadata end", period_to == END.astimezone(ZoneInfo("UTC")))
