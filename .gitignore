@@ -38,5 +38,6 @@ Desktop.ini
 /docs/*
 !/docs/SCHEMA.md
 !/docs/REPORT-TEMPLATE.md
+!/docs/DESIGN.md
 /backend/evidence/
 /backend/data/raw/
