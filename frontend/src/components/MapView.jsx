@@ -10,6 +10,15 @@ import {
   COLORS,
 } from '../utils/colorScale'
 
+const esc = (s) =>
+  String(s ?? '').replace(/[&<>"']/g, (c) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;',
+  }[c]))
+
 function buildTooltipHtml(feature, item, kpiMeta, level) {
   const props = feature.properties || {}
   const code = props.region_code
@@ -21,22 +30,22 @@ function buildTooltipHtml(feature, item, kpiMeta, level) {
 
   return `
     <div class="map-tooltip">
-      <div class="tooltip-title"><strong>${name}</strong> <span class="tooltip-code">(${code})</span></div>
+      <div class="tooltip-title"><strong>${esc(name)}</strong> <span class="tooltip-code">(${esc(code)})</span></div>
       <div class="tooltip-row">
         <span>Giá trị:</span>
-        <strong class="tooltip-val">${formattedVal}</strong>
+        <strong class="tooltip-val">${esc(formattedVal)}</strong>
       </div>
       ${
         item && item.value !== null && isQualityKpi(kpiMeta) && qualityName
           ? `<div class="tooltip-row">
               <span>Chất lượng:</span>
-              <span class="badge" style="background:${getKpiFillColor(item, kpiMeta)}">${qualityName}</span>
+              <span class="badge" style="background:${getKpiFillColor(item, kpiMeta)}">${esc(qualityName)}</span>
             </div>`
           : ''
       }
       <div class="tooltip-row">
         <span>Trạng thái:</span>
-        <span class="tooltip-status" style="color:${badge.color}">● ${badge.label}</span>
+        <span class="tooltip-status" style="color:${badge.color}">● ${esc(badge.label)}</span>
       </div>
       ${
         item?.reason === 'no_positive_traffic'
