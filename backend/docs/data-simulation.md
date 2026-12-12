@@ -106,6 +106,18 @@ Hệ số tải được lấy từ hàm `load_factor(hour)`:
 
 Hệ số tải được sử dụng trong công thức sinh KPI nhằm tạo sự khác biệt giữa các thời điểm trong ngày.
 
+**Lưu ý về thay đổi phiên bản:** Đường cong tải của `sim-4g-v1.1` khác với `sim-4g-v1.0`. Ở phiên bản `v1.0`, chương trình sử dụng đường cong tải riêng:
+
+| Khoảng giờ của v1.0 | Hệ số tải |
+|---|---:|
+| 00:00–05:00 | 0,25 |
+| 06:00–08:00 | 0,65 |
+| 09:00–16:00 | 0,55 |
+| 17:00–18:00 | 0,85 |
+| 19:00–22:00 | 1,0 |
+| 23:00 | 0,45 |
+
+Từ `sim-4g-v1.1`, chương trình sử dụng hàm `load_factor(hour)` dùng chung với `load_sample.py`. Vì vậy, biểu đồ tải theo giờ và phân bố Traffic của hai phiên bản có thể khác nhau. Khi đối chiếu kết quả, cần căn cứ vào `method_version` được lưu trong metadata nguồn dữ liệu.
 Hệ số đô thị:
 
 - TP.HCM: `urban_factor = 1.0`.
@@ -313,6 +325,7 @@ Giá trị thiếu hoặc không hợp lệ được lưu NULL, không thay th�
 - Không có tọa độ trạm hoặc vị trí cell trong bộ dữ liệu.
 - Các ngưỡng Good/Medium/Poor của ba KPI chất lượng là `team_proposed`, không phải ngưỡng chính thức của VNPT.
 - `service_drop_all` sử dụng công thức nhóm lựa chọn, không khẳng định là công thức 3GPP.
+- Đối với KPI `user_throughput`, phân bố Poor ở cấp phường và cấp tỉnh có thể ít hơn các KPI chất lượng khác; ở bộ dữ liệu hiện tại chỉ khoảng 2–3 phường và không có tỉnh được phân loại Poor. Vì vậy, bản đồ cấp tỉnh của KPI này chủ yếu thể hiện hai mức Good và Medium.
 - Kết quả mô phỏng không dùng để dự báo, đánh giá hoặc cam kết chất lượng mạng thực tế.
 
 ## 10. Cách chạy và kiểm tra
@@ -351,7 +364,7 @@ Chương trình sinh dữ liệu sẽ:
 | Traffic bằng 0 | Có tình huống kiểm thử |
 | Metadata | Đúng nguồn, seed, phiên bản, múi giờ và thời gian |
 
-Kết quả chạy gần nhất được ghi nhận: QA `41/41 PASS`, pytest `30/30 PASS`. Đây là kết quả tại lần kiểm thử được ghi nhận, không phải cam kết rằng mọi lần chạy sau đều tự động đạt.
+Kết quả QA và kiểm thử tự động được ghi nhận theo từng lần chạy tại `backend/docs/test-results.md`. Số lượng test có thể thay đổi khi nhóm bổ sung hoặc điều chỉnh bộ kiểm thử; không sử dụng số lượng test cố định trong tài liệu phương pháp này.
 
 ## 11. Tài liệu liên quan
 

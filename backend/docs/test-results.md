@@ -5,36 +5,43 @@
 - **Người phụ trách:** Vũ – Data/QA
 - **Người review kỹ thuật:** An
 - **Người review nghiệp vụ:** Đạt
-- **Phiên bản:** 1.1
-- **Ngày cập nhật:** 11/12/2026
+- **Phiên bản:** 1.2
+- **Ngày cập nhật:** 12/12/2026
 
 ---
 
 ## 1. Mục đích
 
-Tài liệu ghi nhận kết quả thực tế của các đợt kiểm thử hệ thống N4.6, bao gồm kiểm thử dữ liệu mô phỏng, backend/API, chất lượng mã nguồn và hiệu năng.
+Tài liệu ghi nhận kết quả thực tế của các đợt kiểm thử hệ thống N4.6, bao gồm kiểm thử dữ liệu mô phỏng, backend/API, chất lượng mã nguồn, đối chiếu dữ liệu và hiệu năng.
 
 Các tiêu chí và kịch bản kiểm thử chi tiết được quy định tại [`test-plan.md`](./test-plan.md).
 
 **Lưu ý:**
-- Kết quả PASS được ghi nhận khi có log kiểm thử tương ứng.
+- Kết quả PASS được ghi nhận khi có log hoặc minh chứng kiểm thử tương ứng.
 - Benchmark được ghi nhận riêng theo số liệu thực tế, không mặc định đạt tiêu chí nghiệm thu.
 - Những chức năng chưa triển khai hoặc chưa kiểm thử không được đánh dấu PASS.
+- Bruno Tests và Assertions là hai chỉ số riêng biệt; không đồng nhất 15/15 Tests với 15 Assertions.
 
 ## 2. Tổng hợp kết quả
 
-| Hạng mục | Kết quả ngày 11/12/2026 | Trạng thái |
+| Hạng mục | Kết quả đã ghi nhận | Trạng thái |
 |---|---:|---|
-| QA dữ liệu mô phỏng | 41/41 | PASS |
-| Pytest backend | 30 passed | PASS |
-| Bruno API | 11/11 requests | PASS |
-| Ruff check | All checks passed | PASS |
-| Ruff format | 21 files already formatted | PASS |
-| Benchmark API | 7 endpoint, 0 lỗi HTTP | Đã đo – 2 chỉ tiêu p50 chưa đạt |
-| Đối chiếu KPI độc lập | Chưa có kết quả tổng hợp | PLANNED |
-| Kiểm thử frontend | Chưa tổng hợp | PLANNED |
-| Kiểm thử tích hợp toàn hệ thống | Chưa tổng hợp | PLANNED |
-| CSV Export | Chờ chức năng được triển khai | BLOCKED |
+| QA dữ liệu mô phỏng | 41/41 PASS (lần chạy 11/12) | PASS |
+| Pytest | 50/50 PASS (12/12) | PASS |
+| Bruno | 15/15 Tests PASS (12/12) | PASS |
+| Ruff check | All checks passed! (12/12) | PASS |
+| Ruff format | 25 files already formatted (12/12) | PASS |
+| Kiểm tra tổng hợp độc lập | 15/15 trường hợp, 0 sai lệch (12/12) | PASS |
+| Rankings | 2 request Bruno và 3 trường hợp đối chiếu độc lập | PASS |
+| CSV Export | HTTP 200, kiểm tra cấu trúc và dữ liệu CSV | PASS |
+| Frontend | Chưa xác nhận tích hợp hoàn chỉnh | PENDING |
+| Tích hợp toàn hệ thống | Chưa xác nhận | PENDING |
+
+Các kết quả được ghi nhận từ những lần chạy thực tế có log hoặc file minh chứng tương ứng.
+
+Bruno ngày 12/12 đã chạy collection hiện tại gồm 15 request. Kết quả lần chạy trước 11/11 không còn được dùng làm kết quả hiện tại.
+
+Các hạng mục chưa thực hiện hoặc chưa có minh chứng tương ứng không được đánh dấu PASS.
 
 ## 3. Kết quả kiểm thử dữ liệu mô phỏng
 
@@ -46,7 +53,7 @@ Nguồn dữ liệu kiểm thử chính: `SIM-4G-2026-10`.
 | Số KPI | 4 | 4 |
 | Số mốc thời gian | 720 giờ | 720 giờ |
 | Tổng số bản ghi KPI | 2.868.480 | 2.868.480 |
-| Khoảng thời gian | 01/10–31/10/2026 | Đã sinh đủ 720 giờ |
+| Khoảng thời gian | 01/10/2026 00:00 đến trước 31/10/2026 00:00 | Đã sinh đủ 720 giờ |
 
 Các kịch bản dữ liệu đặc biệt phục vụ kiểm thử:
 
@@ -68,61 +75,76 @@ Các kịch bản dữ liệu đặc biệt phục vụ kiểm thử:
 
 Log: `evidence/qa_simulation_run.txt`.
 
+Lưu ý: Đây là kết quả QA của lần chạy đã ghi nhận ngày 11/12, không phải một lần chạy QA mới ngày 12/12.
+
 ## 4. Kết quả kiểm thử Backend/API
 
 ### 4.1. Pytest
 
+Kết quả kiểm thử trên phiên bản main, chạy ngày 12/12/2026.
+
 | Chỉ tiêu | Kết quả |
 |---|---:|
-| Tổng số test | 30 |
-| Passed | 30 |
+| Tổng số test | 50 |
+| Passed | 50 |
 | Failed | 0 |
-| Thời gian chạy | 45,67 giây |
+| Thời gian chạy | 99,66 giây |
 | Cảnh báo | 1 StarletteDeprecationWarning |
 
-**Kết luận:** PASS – toàn bộ 30 test thành công.
+**Trạng thái: PASS.**
 
-Cảnh báo liên quan đến việc sử dụng `httpx` với `starlette.testclient` đã được ghi nhận, không làm thất bại lần chạy.
+Toàn bộ 50 test đều thành công. Cảnh báo `StarletteDeprecationWarning` được ghi nhận riêng, không làm thất bại lần chạy.
 
 Log: `evidence/pytest_run.txt`.
 
 ### 4.2. Bruno API
 
-Đã thực hiện kiểm thử 11 request trong collection `backend/bruno`:
+Collection kiểm thử API được lưu tại `backend/bruno`.
 
-| STT | Request | HTTP kỳ vọng | Kết quả |
-|---:|---|---:|---|
-| 01 | Health DB | 200 | PASS |
-| 02 | KPI list | 200 | PASS |
-| 03 | Sources | 200 | PASS |
-| 04 | Regions tỉnh | 200 | PASS |
-| 05 | Regions phường | 200 | PASS |
-| 06 | KPI values giờ | 200 | PASS |
-| 07 | KPI values ngày | 200 | PASS |
-| 08 | Region detail | 200 | PASS |
-| 09 | Compare | 200 | PASS |
-| 10 | Unknown KPI | 404 | PASS |
-| 11 | Giờ lẻ | 422 | PASS |
+Kết quả chạy collection ngày 12/12/2026:
 
-**Tổng hợp lần chạy ngày 11/12/2026:**
+| Chỉ tiêu | Kết quả |
+|---|---:|
+| Tổng request | 15 |
+| Request Passed | 15 |
+| Request Failed | 0 |
+| Tests | 15/15 |
+| Assertions | 0/0 |
+| Thời gian chạy | 3.150 ms |
+| Exit code | 0 |
 
-- Requests: 11/11 Passed.
-- Tests: 11/11.
-- Assertions: 0/0.
-- Thời gian chạy trong lần lưu log: 1.528 ms.
+**Trạng thái: PASS.**
 
-Lưu ý: Bộ Bruno hiện xác nhận các HTTP status code theo test script; chưa có assertion kiểm tra sâu nội dung response.
+Collection bao gồm các nhóm kiểm thử:
+
+- Health DB.
+- Danh sách KPI và nguồn dữ liệu.
+- Danh sách tỉnh, phường.
+- Giá trị KPI theo giờ và ngày.
+- Chi tiết KPI theo khu vực.
+- So sánh KPI.
+- Kiểm tra KPI không hợp lệ.
+- Kiểm tra tham số thời gian không hợp lệ.
+- Rankings và trường hợp không hỗ trợ xếp hạng theo traffic.
+- CSV Export và trường hợp thiếu tham số `to`.
+
+Các request trả về HTTP 404 hoặc 422 trong những trường hợp kiểm thử lỗi được tính PASS khi đúng với kết quả kỳ vọng của kịch bản.
+
+**Lưu ý:** Bruno ghi nhận 15/15 Tests PASS nhưng Assertions là 0/0. Không diễn giải kết quả này thành 15 assertions đã được thực thi.
 
 Log: `evidence/bruno_run.txt`.
 
 ### 4.3. Ruff
 
+Kết quả kiểm tra ngày 12/12/2026:
+
 | Hạng mục | Kết quả | Trạng thái |
 |---|---|---|
 | Ruff check | All checks passed! | PASS |
-| Ruff format | 21 files already formatted | PASS |
+| Ruff format | 25 files already formatted | PASS |
 
 Minh chứng:
+
 - `evidence/ruff_check.txt`
 - `evidence/ruff_format.txt`
 
@@ -130,24 +152,122 @@ Minh chứng:
 
 Mục tiêu là đối chiếu kết quả API với phép tính độc lập từ dữ liệu nguồn.
 
-| Nội dung | Trạng thái |
+### 5.1. Kết quả kiểm tra
+
+Ngày chạy: 12/12/2026.
+
+| API | Số trường hợp | Kết quả |
+|---|---:|---|
+| `/kpi-values` | 6 | 6/6 không sai lệch |
+| `/compare` | 3 | 3/3 không sai lệch |
+| `/regions/{code}/kpis` | 3 | 3/3 không sai lệch |
+| `/rankings` | 3 | 3/3 không sai lệch |
+| **Tổng cộng** | **15** | **15/15 không sai lệch** |
+
+- Tổng số trường hợp: 15.
+- Số trường hợp sai lệch: 0.
+- Exit code: 0.
+- Kết luận: PASS.
+
+### 5.2. Phạm vi đối chiếu
+
+Kiểm tra hai nguồn dữ liệu `BE-SAMPLE` và `SIM-4G-2026-10`, ở cấp phường và tỉnh, theo giờ và ngày.
+
+Các nội dung được kiểm tra:
+
+- Traffic được tổng hợp bằng phép SUM.
+- Ba KPI chất lượng được tính bằng trung bình có trọng số Traffic.
+- Xử lý dữ liệu thiếu và dữ liệu không hợp lệ.
+- Đối chiếu kết quả giữa dữ liệu cell và API.
+- Đối chiếu các trường hợp Rankings.
+
+### 5.3. Công cụ và minh chứng
+
+- Script: `scripts/verify_aggregation.py`.
+- Log: `evidence/verify_aggregation.txt`.
+- Log cảnh báo: `evidence/verify_aggregation_warnings.txt`.
+
+**Kết luận:** 15/15 trường hợp đối chiếu không ghi nhận sai lệch.
+
+## 6. Kiểm thử CSV Export
+
+Endpoint kiểm thử: `GET /api/v1/exports`.
+
+Ngày kiểm thử: 12/12/2026.
+
+### 6.1. Kiểm tra CSV cấp tỉnh
+
+Tham số kiểm thử:
+
+- KPI: `cssr`.
+- Level: `province`.
+- Period type: `day`.
+- Khoảng thời gian: 15/10/2026.
+
+| Tiêu chí | Kết quả |
 |---|---|
-| Kiểm tra traffic bằng phép SUM | PLANNED |
-| Kiểm tra KPI chất lượng bằng trung bình có trọng số traffic | PLANNED |
-| Kiểm tra trường hợp thiếu dữ liệu | PLANNED |
-| Kiểm tra trường hợp không có traffic dương | PLANNED |
-| Kiểm tra kết quả tổng hợp tỉnh/phường | PLANNED |
+| HTTP Status | 200 |
+| Content-Type | `text/csv; charset=utf-8` |
+| Content-Disposition | Đúng quy ước filename |
+| UTF-8 BOM | Có |
+| Số cột | 17 |
+| Số dòng dữ liệu | 34 |
+| Kết quả | PASS |
 
-Nguyên tắc đối chiếu:
+File: `evidence/csv_export_sim_2026-10-15.csv`.
 
-- `traffic`: tính tổng.
-- `cssr`, `service_drop_all`, `user_throughput`: tính trung bình có trọng số traffic hợp lệ.
-- Nếu không có traffic dương để tính trọng số, kết quả KPI chất lượng là `NULL`.
-- Không tự gán giá trị KPI cho trường hợp thiếu dữ liệu.
+### 6.2. Kiểm tra CSV cấp phường và dữ liệu thiếu
 
-**Lưu ý:** Các kịch bản dữ liệu thiếu và traffic bằng 0 đã được kiểm tra trong QA dữ liệu; điều này không thay thế cho việc đối chiếu độc lập kết quả tính toán của API.
+Tham số kiểm thử:
 
-## 6. Frontend và kiểm thử tích hợp
+- KPI: `cssr`.
+- Level: `ward`.
+- Period type: `hour`.
+- Ngày: 02/10/2026.
+- Khu vực: `25747`, `25750`.
+- Source: `BE-SAMPLE`.
+
+| Tiêu chí | Kết quả |
+|---|---|
+| HTTP Status | 200 |
+| Content-Type | `text/csv; charset=utf-8` |
+| Số dòng dữ liệu | 48 |
+| Số phường | 2 |
+| Dữ liệu partial tại 25747 lúc 20:00 | Có, value = 97.9275 |
+| Dữ liệu không có positive traffic tại 25750 lúc 20:00 | Value để trống, reason = `no_positive_traffic` |
+| Thứ tự region_code và period | Đúng |
+| Kết quả | PASS |
+
+Các trường hợp dữ liệu đặc biệt tại 20:00:
+
+| Region code | Value | Status | Reason |
+|---|---:|---|---|
+| 25747 | 97.9275 | partial | — |
+| 25750 | Để trống | ok | no_positive_traffic |
+
+Kết quả xác nhận giá trị thiếu được xuất dưới dạng ô trống thay vì tự chuyển thành 0.
+
+File: `evidence/csv_export_missing_data.csv`.
+
+### 6.3. Kết luận CSV Export
+
+Các kiểm tra đã thực hiện xác nhận:
+
+- Endpoint trả về HTTP 200.
+- Content-Type đúng định dạng CSV.
+- Filename theo quy ước.
+- File CSV có UTF-8 BOM.
+- Cấu trúc có đủ 17 cột.
+- Số dòng dữ liệu đúng với phạm vi truy vấn.
+- Trường hợp dữ liệu partial được thể hiện đúng.
+- Trường hợp không có positive traffic có giá trị để trống.
+- Dữ liệu được sắp xếp theo `region_code`, sau đó `period`.
+
+**Trạng thái: PASS đối với các tiêu chí CSV đã kiểm tra.**
+
+Chưa ghi nhận phép đối chiếu độc lập toàn bộ nội dung CSV với endpoint `/kpi-values`; không xem đây là tiêu chí đã hoàn thành.
+
+## 7. Frontend và kiểm thử tích hợp
 
 | Nội dung | Trạng thái |
 |---|---|
@@ -166,9 +286,9 @@ Nguyên tắc đối chiếu:
 
 Cập nhật kết quả kiểm thử frontend và tích hợp sau khi thực hiện kiểm thử thực tế.
 
-## 7. Hiệu năng
+## 8. Hiệu năng
 
-### 7.1. Điều kiện benchmark
+### 8.1. Điều kiện benchmark
 
 - Ngày chạy: 11/12/2026.
 - Môi trường: Server local.
@@ -178,8 +298,11 @@ Cập nhật kết quả kiểm thử frontend và tích hợp sau khi thực hi
 - Số lần chạy: 100 lần/endpoint.
 - Tổng số request đo: 700.
 - Số request lỗi: 0.
+- HEAD hiện tại khi rà soát tài liệu: `9f3dee53672110de3d5088f6f37889650d4a006d` (11/12/2026).
+- Commit gần nhất thay đổi `backend/scripts/bench_api.py` trước thời điểm benchmark: `985850807a964b99c570207bc4244ab125c4f2c8` (27/11/2026, PR #13).
+- Lưu ý: Chưa có log Git xác nhận trực tiếp commit HEAD tại thời điểm chạy benchmark ngày 11/12/2026.
 
-### 7.2. Kết quả đo
+### 8.2. Kết quả đo
 
 Đơn vị: ms.
 
@@ -193,12 +316,18 @@ Cập nhật kết quả kiểm thử frontend và tích hợp sau khi thực hi
 | GET `/regions/79/kpis` – 30 ngày | 10,3 | 12,4 | 22,1 | 0 |
 | GET `/compare` – ngày, tỉnh | 9,0 | 11,1 | 12,8 | 0 |
 
-### 7.3. Đối chiếu mục tiêu
+### 8.3. Đối chiếu mục tiêu
 
 | Endpoint | Mục tiêu p50 | Thực tế p50 | Đánh giá |
 |---|---:|---:|---|
 | `/regions` cấp tỉnh | ≤17 ms | 19,9 ms | Chưa đạt |
 | `/regions` cấp phường | ≤5,7 ms | 7,7 ms | Chưa đạt |
+
+**Lưu ý về môi trường đo:**
+
+Benchmark được thực hiện trên Windows với môi trường local. Việc sử dụng `localhost` có thể phát sinh thêm độ trễ do quá trình phân giải địa chỉ IPv6 (`::1`). Có thể thử sử dụng `127.0.0.1` trong lần benchmark tiếp theo để đối chiếu.
+
+Do đó, cần phân biệt độ trễ đo được trong môi trường thử nghiệm với hiệu năng thực tế của endpoint. Công cụ `bench_api.py` có thể được cải tiến trong đợt kiểm thử tiếp theo.
 
 Hai endpoint trên chưa đáp ứng mục tiêu p50 trong kế hoạch kiểm thử.
 
@@ -210,15 +339,6 @@ Log: `evidence/bench_baseline.txt`.
 
 Ảnh: `evidence/2026-12-11_bench_baseline.png`.
 
-## 8. Chức năng chưa kiểm thử
-
-| Chức năng | Lý do | Trạng thái |
-|---|---|---|
-| CSV Export | Chờ triển khai và thống nhất hợp đồng API | BLOCKED |
-| Xếp hạng khu vực chất lượng kém | Chờ hoàn thiện API và tham số | BLOCKED |
-
-Không ghi nhận PASS cho các chức năng chưa được triển khai hoặc chưa có hợp đồng API thống nhất.
-
 ## 9. Danh sách lỗi và vấn đề cần theo dõi
 
 | ID | Mô tả | Mức độ | Người phụ trách | Trạng thái |
@@ -227,13 +347,13 @@ Không ghi nhận PASS cho các chức năng chưa được triển khai hoặc 
 | PERF-02 | p50 API `/regions` cấp phường là 7,7 ms, vượt mục tiêu 5,7 ms | Cần theo dõi | Backend | Chưa xử lý |
 | TECH-01 | Pytest xuất hiện StarletteDeprecationWarning khi sử dụng httpx với TestClient | Thấp | Backend | Đã ghi nhận |
 
-Chưa ghi nhận lỗi chức năng làm thất bại các lần chạy QA, Pytest hoặc Bruno ngày 11/12/2026.
+Chưa ghi nhận lỗi làm thất bại các lần chạy QA, Pytest, Bruno và đối chiếu tổng hợp đã nêu trong tài liệu.
 
 ## 10. Minh chứng kiểm thử
 
 Tất cả đường dẫn dưới đây tính từ thư mục `backend/`.
 
-### 10.1. Log kiểm thử
+### 10.1. Log và file kết quả
 
 | Hạng mục | File minh chứng |
 |---|---|
@@ -244,6 +364,10 @@ Tất cả đường dẫn dưới đây tính từ thư mục `backend/`.
 | Ruff format | `evidence/ruff_format.txt` |
 | Benchmark | `evidence/bench_baseline.txt` |
 | Git history | `evidence/git_log.txt` |
+| Đối chiếu tổng hợp KPI | `evidence/verify_aggregation.txt` |
+| Cảnh báo đối chiếu KPI | `evidence/verify_aggregation_warnings.txt` |
+| CSV Export cấp tỉnh | `evidence/csv_export_sim_2026-10-15.csv` |
+| CSV Export dữ liệu thiếu cấp phường | `evidence/csv_export_missing_data.csv` |
 
 ### 10.2. Ảnh minh chứng
 
@@ -253,28 +377,38 @@ Tất cả đường dẫn dưới đây tính từ thư mục `backend/`.
 | Preview bản đồ | `evidence/2026-12-11_e2e_ward_map_preview.png` | Preview dữ liệu phường từ API |
 | Swagger | `evidence/2026-12-11_swagger_docs.png` | Tài liệu API |
 | Pytest | `evidence/2026-12-11_pytest.png` | Kết quả kiểm thử Pytest |
-| Bruno | `evidence/2026-12-11_bruno_run.png` | Kết quả 11 request Bruno |
+| Bruno | `evidence/2026-12-11_bruno_run.png` | Ảnh kết quả Bruno lần chạy trước |
 | Benchmark | `evidence/2026-12-11_bench_baseline.png` | Kết quả đo hiệu năng |
 | Git history | `evidence/2026-12-11_git_log.png` | Lịch sử commit |
+
+Lưu ý: Ảnh Bruno ngày 11/12 là minh chứng của lần chạy cũ; kết quả Bruno ngày 12/12 được xác nhận bằng log `evidence/bruno_run.txt`.
 
 Các minh chứng frontend và video demo tích hợp sẽ được bổ sung sau khi hoàn thành kiểm thử frontend.
 
 ## 11. Kết luận
 
-Tại ngày 11/12/2026, các kết quả kiểm thử đã thực hiện và có log minh chứng:
+Tại ngày 12/12/2026, các kết quả kiểm thử đã có minh chứng gồm:
 
-- QA dữ liệu mô phỏng: 41/41 PASS.
-- Pytest backend: 30/30 PASS.
-- Bruno API: 11/11 request PASS.
+- QA dữ liệu mô phỏng: 41/41 PASS (lần chạy đã ghi nhận ngày 11/12).
+- Pytest: 50/50 PASS, 1 cảnh báo.
+- Bruno: 15/15 Tests PASS, exit code 0.
 - Ruff check: PASS.
-- Ruff format: PASS.
+- Ruff format: PASS, 25 files đã đúng định dạng.
+- Đối chiếu độc lập: 15/15 trường hợp không có sai lệch.
+- Rankings: đã kiểm tra qua Bruno và script đối chiếu độc lập.
+- CSV Export: PASS đối với các tiêu chí cấu trúc, định dạng, dữ liệu thiếu, dữ liệu partial và thứ tự dòng đã kiểm tra.
 - Benchmark: 7 endpoint, 700 request đo, không có request lỗi.
 
-Tuy nhiên, benchmark cho thấy hai chỉ tiêu p50 của API `/regions` cấp tỉnh và cấp phường chưa đạt mục tiêu trong kế hoạch. Đây là các vấn đề cần tiếp tục theo dõi và tối ưu.
+Các hạng mục chưa hoàn tất:
 
-Các hạng mục đối chiếu KPI độc lập, frontend, tích hợp toàn hệ thống, CSV Export và xếp hạng khu vực vẫn cần được triển khai hoặc kiểm thử bổ sung.
+- Frontend: cần xác nhận kiểm thử giao diện thực tế.
+- Tích hợp toàn hệ thống: cần thực hiện kiểm thử liên thông.
+- CSV Export: chưa thực hiện đối chiếu độc lập toàn bộ nội dung với `/kpi-values`.
+- Hiệu năng: cần tiếp tục tối ưu hai endpoint `/regions` cấp tỉnh và cấp phường.
 
-**Kết luận chung:** Backend đã có kết quả kiểm thử chức năng và chất lượng mã nguồn tốt trong phạm vi đã thực hiện. Chưa đủ cơ sở để kết luận toàn bộ hệ thống N4.6 đã hoàn thành kiểm thử nghiệm thu.
+Benchmark hiện tại cho thấy hai chỉ tiêu p50 của API `/regions` cấp tỉnh và cấp phường chưa đạt mục tiêu trong kế hoạch.
+
+**Kết luận chung:** Các kiểm thử backend/API, đối chiếu dữ liệu và CSV Export trong phạm vi đã thực hiện đều có kết quả đạt và có minh chứng. Tuy nhiên, chưa đủ cơ sở để kết luận toàn bộ hệ thống N4.6 đã hoàn thành kiểm thử nghiệm thu do frontend và kiểm thử tích hợp toàn hệ thống vẫn chưa được xác nhận.
 
 ---
 
@@ -284,3 +418,4 @@ Các hạng mục đối chiếu KPI độc lập, frontend, tích hợp toàn h
 |---|---|---|
 | 1.0 | 11/12/2026 | Tạo tài liệu tổng hợp kết quả kiểm thử ban đầu |
 | 1.1 | 11/12/2026 | Cập nhật kết quả QA 41/41, Pytest 30/30, Bruno 11/11, Ruff, benchmark, Git history và danh sách minh chứng thực tế |
+| 1.2 | 12/12/2026 | Cập nhật Pytest 50/50, Bruno 15/15, Ruff, đối chiếu độc lập 15/15, Rankings và kết quả kiểm thử CSV Export |

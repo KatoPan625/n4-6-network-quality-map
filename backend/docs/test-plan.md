@@ -6,8 +6,8 @@
 - Người review kỹ thuật: An (Backend)
 - Người review giao diện: Đức (Frontend)
 - Người review nghiệp vụ: Đạt (Lead)
-- Phiên bản: 1.0
-- Ngày cập nhật: 11/12/2026
+- Phiên bản: 1.1
+- Ngày cập nhật: 12/12/2026
 
 ## 1. Mục đích
 
@@ -18,7 +18,7 @@ Mục tiêu:
 - Xác minh dữ liệu mô phỏng có đầy đủ và đúng cấu trúc.
 - Kiểm tra phép tính KPI và tổng hợp từ cell lên phường, tỉnh.
 - Kiểm tra API trả đúng dữ liệu, trạng thái và thông tin nguồn.
-- Kiểm tra bản đồ, màn hình chi tiết, so sánh và chức năng xuất báo cáo khi được triển khai.
+- Kiểm tra bản đồ, màn hình chi tiết, so sánh và chức năng xuất báo cáo CSV theo phạm vi triển khai.
 - Kiểm tra hiệu năng, khả năng xử lý dữ liệu thiếu và dữ liệu không hợp lệ.
 - Đối chiếu kết quả hệ thống với phép tính độc lập.
 - Kiểm tra khả năng tái tạo dữ liệu và chạy lại bộ kiểm thử.
@@ -35,11 +35,11 @@ Mục tiêu:
 | Tổng hợp | Cell → phường → tỉnh |
 | Thời gian | Theo giờ, theo ngày, múi giờ Việt Nam |
 | Trạng thái | `ok`, `partial`, `missing`, `invalid`, `no_positive_traffic` |
-| API | Health, KPI, nguồn, vùng, giá trị KPI, chuỗi thời gian, so sánh |
 | Bản đồ | Ranh giới, tô màu theo chất lượng, trạng thái thiếu dữ liệu |
 | Hiệu năng | Thời gian phản hồi API, gzip, cache |
 | Bảo mật | Không trả tọa độ trạm/cell, mã cell hoặc dữ liệu thuê bao trong phạm vi API công bố |
-| Xuất báo cáo | CSV theo khu vực, KPI và khoảng thời gian khi endpoint được triển khai |
+| API | Health, KPI, nguồn, vùng, giá trị KPI, chuỗi thời gian, so sánh, xếp hạng vùng chất lượng kém |
+| Xuất báo cáo | CSV theo khu vực, KPI và khoảng thời gian thông qua API Export |
 | Tái lập | Sinh lại dữ liệu bằng script, seed và cấu hình đã ghi nhận |
 
 ### 2.2. Ngoài phạm vi bản 1
@@ -50,7 +50,10 @@ Mục tiêu:
 - Đánh giá chất lượng mạng thực tế của nhà mạng.
 - Kiểm thử tải quy mô lớn hoặc triển khai production.
 
-**Lưu ý:** Dữ liệu được nạp vào CSDL bằng script Backend trong phạm vi bản 1, không thông qua API nhập file. Chức năng xuất CSV và xếp hạng khu vực chỉ được kiểm thử nghiệm thu sau khi endpoint, tham số và hợp đồng API được hoàn thiện.
+**Lưu ý:**
+- Dữ liệu CSV được tạo từ chức năng Export của API; việc nạp dữ liệu mô phỏng vào CSDL được thực hiện bằng script, không thông qua API nhập CSV.
+- Các chức năng Rankings và CSV Export đã có endpoint và hợp đồng API tương ứng trong tài liệu API. Hai chức năng này thuộc phạm vi kiểm thử, không còn được xem là hạng mục chờ thiết kế hợp đồng API.
+- Kiểm thử giao diện và kiểm thử tích hợp toàn hệ thống cần được thực hiện theo tiến độ tích hợp Frontend và Backend.
 
 ## 3. Môi trường và dữ liệu kiểm thử
 
@@ -196,11 +199,15 @@ Các mã dưới đây là mã test nội bộ của kế hoạch, không phải
 | PERF-02 | Hiệu năng ranh giới phường | Chạy `bench_api.py`, 100 lần | p50 không vượt 5,7 ms theo điều kiện nghiệm thu đã thống nhất |
 | PERF-03 | Hiệu năng API KPI | Đo p50/p95 | Ghi nhận kết quả, đối chiếu baseline |
 | PERF-04 | Kiểm tra cache | Gửi các request lặp lại | Cache hoạt động đúng theo cấu hình |
-| EXPORT-01 | Xuất CSV | Kiểm thử sau khi endpoint được triển khai | Đúng khu vực, KPI, khoảng thời gian và dữ liệu |
-| EXPORT-02 | Kiểm tra giới hạn xuất | Thực hiện sau khi giới hạn được chốt | Xử lý đúng khoảng thời gian hoặc tham số không hợp lệ |
-| RANK-01 | Xếp hạng vùng chất lượng kém | Thực hiện sau khi endpoint được chốt | Đúng KPI, cấp vùng và thứ tự xếp hạng |
+| RANK-01 | Xếp hạng vùng chất lượng kém | Gọi `GET /api/v1/rankings` với tham số hợp lệ | Trả về danh sách vùng theo tiêu chí xếp hạng trong hợp đồng API |
+| EXPORT-01 | Xuất CSV | Gọi `GET /api/v1/exports` với tham số hợp lệ | Trả về nội dung CSV theo hợp đồng API |
+| EXPORT-02 | Kiểm tra giới hạn xuất | Gửi tham số hoặc khoảng thời gian không hợp lệ | API xử lý đúng theo hợp đồng API |
+| EXPORT-03 | Kiểm tra cấu trúc CSV | Kiểm tra header, số cột, Content-Type và filename | Đúng hợp đồng API |
+| EXPORT-04 | Kiểm tra encoding CSV | Kiểm tra UTF-8 BOM và dữ liệu tiếng Việt | Đọc đúng tiếng Việt |
+| EXPORT-05 | Kiểm tra dữ liệu thiếu | Xuất CSV với trường hợp missing, partial, no_positive_traffic | Giá trị thiếu để trống, trạng thái và reason đúng |
+| EXPORT-06 | Kiểm tra thứ tự dòng | Kiểm tra region_code và period | Sắp xếp đúng theo hợp đồng API |
 
-**Lưu ý:** EXPORT và RANK là các chức năng chỉ đánh dấu PASS sau khi đã triển khai và kiểm thử thực tế. Không tính các chức năng chưa triển khai vào kết quả nghiệm thu hiện tại.
+**Lưu ý:** Các endpoint Rankings và CSV Export đã được triển khai trên nhánh `main`. Việc đánh dấu PASS cần căn cứ vào kết quả chạy thực tế và bằng chứng kiểm thử.
 
 ## 5. Đối chiếu phép tính độc lập
 
@@ -265,35 +272,29 @@ Chỉ sử dụng cell có KPI hợp lệ và Traffic hợp lệ, dương khi t�
 | So sánh | Delta tính đúng bằng B - A |
 | Nguồn | Hiển thị rõ dữ liệu mô phỏng |
 | Bảo mật | Không lộ dữ liệu không thuộc phạm vi công bố |
-| CSV | Xuất đúng dữ liệu theo bộ lọc đã chốt, sau khi triển khai |
+| CSV | Xuất đúng dữ liệu theo bộ lọc đã chốt, đúng định dạng và hợp đồng API |
 | Hiệu năng | Đạt chỉ tiêu p50 đã được nhóm thống nhất trong điều kiện đo quy định |
 
-Các chức năng chưa triển khai phải được đánh dấu `PLANNED` hoặc `BLOCKED`, không đánh dấu `PASS`.
+Các chức năng chưa triển khai hoặc chưa sẵn sàng kiểm thử được đánh dấu
+`PLANNED` hoặc `BLOCKED` tùy tình trạng thực tế.
+Chỉ đánh dấu `PASS` khi đã thực hiện kiểm thử và có minh chứng tương ứng.
 
-## 7. Kết quả kiểm thử hiện có
+## 7. Theo dõi kết quả kiểm thử
 
-Các kết quả dưới đây là kết quả đã được ghi nhận ở những lần chạy trước của nhóm. Cần chạy lại để xác nhận trạng thái tại commit hiện tại.
+Kết quả kiểm thử thực tế được ghi nhận theo từng lần chạy trong tài liệu riêng `backend/docs/test-results.md`.
 
-| Công cụ | Kết quả đã ghi nhận | Phạm vi |
-|---|---:|---|
-| `qa_simulation.py` | 41/41 PASS | QA dữ liệu mô phỏng |
-| pytest | 30/30 PASS | Kiểm thử Backend/API |
-| Bruno | 11/11 PASS ở lần chạy trước | Kiểm thử hợp đồng API |
-| Ruff check | PASS ở lần chạy được ghi nhận | Kiểm tra chất lượng code |
-
-Không coi các kết quả trên là bằng chứng cho những chức năng chưa triển khai như xuất CSV hoặc xếp hạng vùng.
-
-Khi chạy lại, cần lưu:
+Mỗi lần cập nhật kết quả cần ghi rõ:
 
 - Ngày giờ chạy.
 - Git commit được kiểm thử.
 - Source dữ liệu.
-- Lệnh đã chạy.
-- Tổng số test.
-- Số PASS, FAIL, SKIP.
-- Log hoặc ảnh chụp minh chứng.
+- Phiên bản phương pháp dữ liệu mô phỏng.
+- Công cụ và lệnh kiểm thử.
+- Tổng số test, số PASS, FAIL và SKIP.
+- Các cảnh báo phát sinh.
+- Log và ảnh chụp minh chứng.
 
-Kết quả kiểm thử mới nhất được ghi trong tài liệu riêng `backend/docs/test-results.md`.
+Không sử dụng kết quả của lần chạy trước để kết luận trạng thái tại commit mới. Các chức năng Rankings và CSV Export chỉ được đánh dấu PASS khi có kết quả kiểm thử thực tế và minh chứng tương ứng.
 
 ## 8. Kế hoạch kiểm thử theo tuần
 
@@ -383,4 +384,4 @@ Việc ánh xạ sang FR/NFR cần căn cứ tài liệu đặc tả yêu cầu 
 
 ---
 
-**Kết luận:** Đây là kế hoạch kiểm thử phiên bản 1.0. Các nội dung, kết quả và tiêu chí được cập nhật theo tình trạng triển khai thực tế, phản hồi của thành viên review và xác nhận của mentor VNPT NET.
+**Kết luận:** Đây là kế hoạch kiểm thử phiên bản 1.1. Các nội dung, kết quả và tiêu chí được cập nhật theo tình trạng triển khai thực tế, phản hồi của thành viên review và xác nhận của mentor VNPT NET.
