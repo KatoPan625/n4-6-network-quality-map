@@ -67,3 +67,12 @@ def test_bad_params():
 def test_range_longer_than_limit_is_422(monkeypatch):
     monkeypatch.setattr(routes_kpi, "MAX_RANGE_DAYS", 2)
     assert export().status_code == 422
+
+
+def test_stream_chunks_same_as_one_chunk(monkeypatch):
+    params = {"level": "ward", "period_type": "hour", "from": "2026-10-02", "to": "2026-10-02"}
+    one = rows_of(export(region=["25747", "25750"], **params))
+    monkeypatch.setattr(routes_kpi, "EXPORT_CHUNK", 7)  # 48 dong -> 7 lo, lo cuoi le
+    many = rows_of(export(region=["25747", "25750"], **params))
+    drop = lambda rows: [{k: v for k, v in r.items() if k != "exported_at"} for r in rows]
+    assert drop(many) == drop(one)
