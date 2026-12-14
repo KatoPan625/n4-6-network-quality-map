@@ -10,9 +10,17 @@ get {
   auth: none
 }
 
+assert {
+  res.status: eq 200
+  res.body.length: eq 4
+  res.body[0].kpi_code: isString
+  res.body[0].unit: isString
+}
+
 tests {
   test("status 200", function() {
     expect(res.getStatus()).to.equal(200);
     expect(res.getBody().length).to.equal(4);
+    expect(res.getBody().every((k) => k.unit && k.calculation_method && k.aggregation_rule)).to.equal(true);
   });
 }

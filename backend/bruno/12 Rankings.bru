@@ -10,6 +10,14 @@ get {
   auth: none
 }
 
+assert {
+  res.status: eq 200
+  res.body.source.source_code: eq SIM-4G-2026-10
+  res.body.source.data_nature: eq simulated
+  res.body.period.from: eq 2026-10-15
+  res.body.items.length: eq 5
+}
+
 tests {
   test("status 200", function() {
     expect(res.getStatus()).to.equal(200);
@@ -20,5 +28,6 @@ tests {
     expect(body.items.length).to.equal(5);
     expect(body.items.map((i) => i.rank)).to.eql([1, 2, 3, 4, 5]);
     expect(body.items.every((i, k) => k === 0 || body.items[k - 1].value <= i.value)).to.equal(true);
+    expect(JSON.stringify(res.getBody())).to.not.match(/"(cell_code|cell_id|latitude|longitude|lat|lon|imsi|msisdn)"\s*:/);
   });
 }

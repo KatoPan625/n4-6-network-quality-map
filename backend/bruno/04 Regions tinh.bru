@@ -10,9 +10,17 @@ get {
   auth: none
 }
 
+assert {
+  res.status: eq 200
+  res.body.type: eq FeatureCollection
+  res.body.features.length: eq 34
+}
+
 tests {
   test("status 200", function() {
     expect(res.getStatus()).to.equal(200);
     expect(res.getBody().features.length).to.equal(34);
+    expect(res.getBody().features.every((f) => f.geometry && f.geometry.type === "MultiPolygon")).to.equal(true);
+    expect(JSON.stringify(res.getBody())).to.not.match(/"(cell_code|cell_id|latitude|longitude|lat|lon|imsi|msisdn)"\s*:/);
   });
 }

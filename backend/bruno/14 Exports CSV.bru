@@ -10,13 +10,20 @@ get {
   auth: none
 }
 
+assert {
+  res.status: eq 200
+  res.headers['content-type']: contains text/csv
+}
+
 tests {
   test("status 200", function() {
     expect(res.getStatus()).to.equal(200);
     expect(res.getHeader("content-type")).to.contain("text/csv");
     const lines = String(res.getBody()).trim().split(/\r?\n/);
-    expect(lines[0]).to.match(/^region_code,.*,source_code,data_nature,exported_at$/);
+    expect(lines[0]).to.equal("region_code,region_name,kpi_code,unit,period_type,period,value,status,reason,quality_level,threshold_type,cells_reported,cells_total,updated_at,source_code,data_nature,exported_at");
+    expect(lines[0].split(",").length).to.equal(17);
     expect(lines.length).to.equal(35);
     expect(lines[1]).to.contain(",SIM-4G-2026-10,simulated,");
+    expect(lines[0]).to.not.match(/\b(cell_code|cell_id|latitude|longitude|lat|lon|imsi|msisdn)\b/);
   });
 }
