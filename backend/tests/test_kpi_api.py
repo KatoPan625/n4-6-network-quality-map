@@ -142,6 +142,24 @@ def test_region_filter_wrong_level_is_404():
     assert res_cmp.json()["detail"] == "Vung khong ton tai o cap ward: 79"
 
 
+def test_region_filter_over_limit_is_422_and_all_wards_ok():
+    over = get(
+        "/api/v1/kpi-values",
+        kpi="cssr",
+        level="ward",
+        at=HOUR,
+        region=[f"R{i}" for i in range(201)],
+    )
+    assert over.status_code == 422
+    assert "200" in over.json()["detail"]
+
+    all_wards = list(values(kpi="cssr", level="ward", at=HOUR))
+    assert len(all_wards) == 168
+    ok = get("/api/v1/kpi-values", kpi="cssr", level="ward", at=HOUR, region=all_wards)
+    assert ok.status_code == 200
+    assert len(ok.json()["items"]) == 168
+
+
 def test_default_source_is_sim_4g():
     res = client.get("/api/v1/kpi-values", params={"kpi": "cssr", "at": HOUR})
     assert res.json()["source"]["source_code"] == "SIM-4G-2026-10"
