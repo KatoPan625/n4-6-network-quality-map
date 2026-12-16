@@ -10,6 +10,12 @@ get {
   auth: none
 }
 
+assert {
+  res.status: eq 200
+  res.body.status: eq ok
+  res.body.postgis: isString
+}
+
 tests {
   test("status 200", function() {
     expect(res.getStatus()).to.equal(200);

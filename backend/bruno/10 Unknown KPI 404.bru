@@ -10,8 +10,14 @@ get {
   auth: none
 }
 
+assert {
+  res.status: eq 404
+  res.body.detail: isDefined
+}
+
 tests {
   test("status 404", function() {
     expect(res.getStatus()).to.equal(404);
+    expect(res.getBody().detail).to.be.a("string").and.not.empty;
   });
 }
