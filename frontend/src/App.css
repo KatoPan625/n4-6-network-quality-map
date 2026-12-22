@@ -621,7 +621,7 @@
   transition: all 0.15s ease;
 }
 
-.toolbar-action-btn:hover:not(:disabled) {
+.toolbar-action-btn:hover:not(:disabled):not(.active) {
   background: #334155;
 }
 
