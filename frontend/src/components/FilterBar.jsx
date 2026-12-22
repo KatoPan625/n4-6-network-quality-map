@@ -16,6 +16,9 @@ export default function FilterBar({
   selectedSource,
   onChangeSource,
   loading,
+  isRankingsOpen,
+  canOpenRankings,
+  onToggleRankings,
 }) {
   const prevAt = at ? stepAtValue(at, periodType, -1) : ''
   const nextAt = at ? stepAtValue(at, periodType, 1) : ''
@@ -157,6 +160,26 @@ export default function FilterBar({
               </option>
             ))}
           </select>
+        </div>
+
+        {/* Mở bảng xếp hạng vùng kém */}
+        <div className="filter-item">
+          <button
+            type="button"
+            className={`toolbar-action-btn ${isRankingsOpen ? 'active' : ''}`}
+            onClick={onToggleRankings}
+            disabled={!canOpenRankings}
+            aria-expanded={Boolean(isRankingsOpen)}
+            title={
+              canOpenRankings
+                ? isRankingsOpen
+                  ? 'Đóng bảng xếp hạng vùng kém'
+                  : 'Mở bảng xếp hạng vùng chất lượng kém'
+                : 'Chỉ xếp hạng được 3 KPI chất lượng (không áp dụng cho KPI định lượng)'
+            }
+          >
+            Xếp hạng kém
+          </button>
         </div>
       </div>
 

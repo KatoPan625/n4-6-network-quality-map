@@ -79,3 +79,41 @@ export async function fetchRegionKpis({
   }
   return res.json()
 }
+
+export async function fetchRankings({
+  kpi,
+  level = 'ward',
+  from = null,
+  to = null,
+  limit = 10,
+  source,
+}) {
+  const params = new URLSearchParams({
+    kpi,
+    level,
+    limit: String(limit),
+  })
+  if (from) params.set('from', from)
+  if (to) params.set('to', to)
+  if (source) params.set('source', source)
+
+  const res = await fetch(`${BASE_URL}/api/v1/rankings?${params.toString()}`)
+  if (!res.ok) {
+    const rawText = await res.text()
+    let detail = ''
+    try {
+      const errorData = JSON.parse(rawText)
+      if (typeof errorData?.detail === 'string') {
+        detail = errorData.detail
+      } else if (Array.isArray(errorData?.detail)) {
+        detail = errorData.detail.map((item) => item?.msg).filter(Boolean).join('; ')
+      } else if (errorData?.detail != null) {
+        detail = String(errorData.detail)
+      }
+    } catch {
+      detail = rawText
+    }
+    throw new Error(detail || `Lỗi tải bảng xếp hạng (${res.status})`)
+  }
+  return res.json()
+}
