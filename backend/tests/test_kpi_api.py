@@ -243,6 +243,19 @@ def test_compare_delta_is_b_minus_a_and_null_when_missing():
     assert missing["reason_a"] is None
     assert missing["reason_b"] is None
     assert all("aggregation" not in k for k in missing)
+    swapped = get(
+        "/api/v1/compare",
+        kpi="cssr",
+        level="ward",
+        period_type="hour",
+        a=HOUR,
+        b=hour_a,
+        region=[ZERO_TRAFFIC_WARD],
+    ).json()["items"][0]
+    assert swapped["value_a"] is None
+    assert swapped["delta"] is None
+    assert swapped["reason_a"] == "no_positive_traffic"
+    assert swapped["reason_b"] is None
 
 
 THRESHOLDS_SQL = Path(__file__).resolve().parents[2] / "db" / "N4.6_KPI_Thresholds.sql"
