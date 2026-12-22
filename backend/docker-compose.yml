@@ -21,5 +21,29 @@ services:
       timeout: 3s
       retries: 20
 
+  # API cho demo local; chi chay khi them --profile demo, lenh "docker compose up" cu khong doi
+  api:
+    profiles: ["demo"]
+    build: .
+    container_name: n46-api
+    restart: unless-stopped
+    environment:
+      DB_NAME: ${DB_NAME}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      # Trong mang Compose, CSDL o service "db" cong 5432 (khong qua cong mo ra may)
+      DB_HOST: db
+      DB_PORT: "5432"
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/db')"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
 volumes:
   pgdata:
