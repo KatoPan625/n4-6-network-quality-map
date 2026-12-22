@@ -61,6 +61,7 @@ $reqs = @(
     @('expect(res.getBody().items.length).to.equal(34);',
       $src,
       'expect(res.getBody().items.some((i) => i.status_a === "ok" && i.status_b === "ok")).to.equal(true);',
+      'expect(res.getBody().items.every((i) => "reason_a" in i && "reason_b" in i)).to.equal(true);',
       $noSens)),
   @("10 Unknown KPI 404", "/api/v1/kpi-values?kpi=khong_co&at=2026-10-02T20:00", 404,
     @('res.body.detail: isDefined'),

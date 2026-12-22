@@ -118,7 +118,8 @@ Tham số: `kpi`, `period_type` (`day` mặc định), `from`, `to` (cùng đị
 
 ### 3.6 `GET /api/v1/compare`
 Tham số: `kpi`, `a`, `b` (cùng định dạng với `at`), `level`, `period_type` (`day` mặc định), `region`, `source`.
-Mỗi vùng trả `value_a`, `status_a`, `quality_level_a`, `value_b`, `status_b`, `quality_level_b`, `delta`.
+Mỗi vùng trả `value_a`, `status_a`, `reason_a`, `quality_level_a`, `value_b`, `status_b`, `reason_b`, `quality_level_b`, `delta`.
+`reason_a`, `reason_b` có cùng ý nghĩa với `reason` của `/kpi-values` (`"no_positive_traffic"` hoặc `null`).
 `delta = value_b − value_a`, làm tròn 4 chữ số; `null` nếu một trong hai mốc không có giá trị.
 
 ### 3.7 `GET /api/v1/rankings`
@@ -204,6 +205,7 @@ Số đo quy mô lab, không phải chỉ tiêu nghiệm thu. API đọc 2 mater
 | 04/12 | Thời gian cho `/rankings`, `/exports`: giờ Việt Nam; bỏ trống cả `from` và `to` thì lấy cả khoảng của nguồn nếu ≤ 31 ngày, dài hơn thì phải chọn; chỉ truyền một trong hai hoặc khoảng không hợp lệ trả 422 | #19 |
 | 04/12 | Xuất CSV `GET /api/v1/exports`: theo khu vực, KPI, khoảng thời gian, tối đa 31 ngày; UTF-8 có BOM; dòng đầu là tên cột (không có dòng ghi chú); giữ `source_code`, `data_nature`, thêm `exported_at`; ô thiếu dữ liệu để trống | #19 |
 | 06/12 | Mất CSDL trả 503 `{"detail": ...}` ở mọi endpoint (trước chỉ `/health/db`), kết nối hết hạn sau 5 giây mỗi địa chỉ; Docker Compose chỉ mở cổng CSDL cho `127.0.0.1` | Rà soát 06/12 |
+| 22/12 | `GET /api/v1/compare` trả thêm `reason_a`, `reason_b` (`"no_positive_traffic"` hoặc `null`) cho mỗi vùng | #39 |
 
 ### Còn mở (chưa chốt)
 
