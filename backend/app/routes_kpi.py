@@ -37,6 +37,7 @@ POINT_COLS = (
     "value::float8 AS value, status, aggregation_status, "
     "quality_level, threshold_type, cells_reported, cells_total, updated_at"
 )
+MAX_REGIONS = 200  # nhieu nhat 168 phuong/xa
 
 
 def region_filter(col: str = "region_code") -> str:
@@ -44,9 +45,11 @@ def region_filter(col: str = "region_code") -> str:
 
 
 def check_regions(session: Session, codes: list[str] | None, level: Level) -> None:
-    """Bao 404 neu co ma trong region khong ton tai o cap level dang chon."""
+    """Bao 422 neu qua MAX_REGIONS ma; bao 404 neu co ma khong ton tai o cap level dang chon."""
     if not codes:
         return
+    if len(codes) > MAX_REGIONS:
+        raise HTTPException(status_code=422, detail=f"Toi da {MAX_REGIONS} ma vung moi request")
     found = set(
         session.execute(
             text(
@@ -445,7 +448,7 @@ def exports(
         "data_nature": s["data_nature"],
         "exported_at": datetime.now(VN).replace(microsecond=0),
     }
-    name = f"n46_{kpi}_{level}_{period_type}_{lo}_{hi}.csv"
+    name = f"n46_{k['kpi_code']}_{level}_{period_type}_{lo}_{hi}.csv"
     # Session (Depends mac dinh scope="request") con mo den khi gui xong phan hoi
     return StreamingResponse(
         csv_chunks(rows, fixed),
