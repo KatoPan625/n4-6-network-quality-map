@@ -1,6 +1,6 @@
 # Dung CSDL + nap du lieu demo + chay API trong Docker bang mot lenh (chay lai nhieu lan duoc).
 # Can: Docker Desktop dang chay, uv, file .env (copy .env.example roi doi DB_PASSWORD).
-# Chay trong backend/:  powershell -File scripts\setup_demo.ps1 [-WithSample]
+# Chay trong backend/:  powershell -ExecutionPolicy RemoteSigned -File scripts\setup_demo.ps1 [-WithSample]
 #   -WithSample: nap them BE-SAMPLE (can cho pytest), khong can cho demo.
 param([switch]$WithSample)
 $ErrorActionPreference = "Stop"
