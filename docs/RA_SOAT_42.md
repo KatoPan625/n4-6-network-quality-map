@@ -46,6 +46,6 @@ Nguồn `BE-SAMPLE`, lúc 20 giờ ngày 02/10/2026. Các mã dưới đây là 
 4. Ghép theo mã vùng và mốc giờ cho 00–23 giờ. Mỗi tổ hợp nguồn và KPI có 816 dòng tỉnh và 4.032 dòng phường. Đối chiếu tên vùng, KPI, đơn vị, chu kỳ, giá trị, trạng thái, lý do, phân loại, loại ngưỡng, hai số đếm cell, thời điểm cập nhật, mã và loại nguồn. Quy đổi null thành ô trống. `exported_at` chỉ có trong CSV nên không so với API. Phạm vi này không bao gồm mọi ngày hoặc mọi tổ hợp lọc của #40.
 5. Trên giao diện chọn BE-SAMPLE, CSSR, cấp phường, mốc trên. Xem chú giải, trỏ vào Phú Lợi (25750), mở biểu đồ theo giờ. Đối chiếu nhãn, giá trị và trạng thái với bảng trên.
 
-## Phần cần xác nhận
+## Quy ước FR/NFR đã chốt
 
-[Bảng liên kết yêu cầu](../backend/docs/test-plan.md) §11 giữ mã gốc và ghi riêng cách đánh số của Frontend. Cần xác nhận cách dùng FR-04 đến FR-06 và nguồn định nghĩa NFR-06. Chưa kết luận nghiệm thu toàn hệ thống.
+[Theo kết quả review của An](https://github.com/KatoPan625/n4-6-network-quality-map/pull/59#issuecomment-7977442847), [bảng liên kết yêu cầu](../backend/docs/test-plan.md) §11 dùng mã gốc làm quy ước chung. FR-04 là chú giải và dữ liệu thiếu, FR-05 là chi tiết, FR-06 là so sánh. Chỉ giữ NFR-01 đến NFR-05. Xếp hạng là phần bổ sung theo #19. Đức sẽ đồng bộ thiết kế Frontend trong #41 hoặc #46. Phạm vi rà soát này chưa kết luận nghiệm thu toàn hệ thống.

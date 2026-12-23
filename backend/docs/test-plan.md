@@ -362,7 +362,7 @@ Một test case chỉ được đánh dấu PASS sau khi có kết quả chạy 
 
 Các test ID trong tài liệu này là mã kiểm thử nội bộ, không phải mã yêu cầu FR/NFR chính thức.
 
-Đối chiếu ngày 23/12/2026 theo [bản yêu cầu khởi đầu, dòng 26–42](https://github.com/KatoPan625/n4-6-network-quality-map/blob/591d7cc/docs/REQUIREMENTS.md#L26), [thiết kế Frontend §1.2](../../frontend/docs/design.md) và [quyết định #19](https://github.com/KatoPan625/n4-6-network-quality-map/issues/19). Cột đầu giữ mã gốc để truy vết. Khi dùng tài liệu Frontend cần đối chiếu theo chức năng vì đánh số khác nhau. Bảng liên kết yêu cầu với ca kiểm thử, kết quả thực hiện ghi ở [test-results.md](test-results.md).
+Đối chiếu ngày 23/12/2026 theo [bản yêu cầu khởi đầu, dòng 26–42](https://github.com/KatoPan625/n4-6-network-quality-map/blob/591d7cc/docs/REQUIREMENTS.md#L26), [thiết kế Frontend §1.2](../../frontend/docs/design.md) và [quyết định #19](https://github.com/KatoPan625/n4-6-network-quality-map/issues/19). Theo [kết quả review #59](https://github.com/KatoPan625/n4-6-network-quality-map/pull/59#issuecomment-7977442847), dùng mã yêu cầu gốc làm quy ước chung và chỉ giữ NFR-01 đến NFR-05. Cột cuối ghi cách đánh số hiện có của Frontend để đối chiếu trong lúc chờ Đức đồng bộ ở #41 hoặc #46. Kết quả thực hiện ghi ở [test-results.md](test-results.md).
 
 | Mã gốc | Yêu cầu | Ca kiểm thử hoặc minh chứng | Đối chiếu phạm vi hiện tại |
 |---|---|---|---|
@@ -378,9 +378,8 @@ Các test ID trong tài liệu này là mã kiểm thử nội bộ, không ph�
 | NFR-03 | Nguồn, giấy phép và ghi công bản đồ | [SCHEMA §4.1.1](../../docs/SCHEMA.md), [MapView](../../frontend/src/components/MapView.jsx) | Kiểm thủ công ghi công nền và ranh giới |
 | NFR-04 | Thao tác và hiệu năng lab | UI-07–08, PERF-01–04, #40 | Tách kết quả theo máy, SHA và cấu hình đo |
 | NFR-05 | Tái lập demo | DATA-12, API-01–02, #47 | Đề xuất trong bản gốc, cần minh chứng máy khác |
-| NFR-06 | Chưa có định nghĩa trong bản gốc | Chờ nguồn đặc tả tại #42 | Chưa gán ca kiểm thử |
 
-Xếp hạng là phần bổ sung theo #19, ứng với FR-06 trong thiết kế Frontend và ca RANK-01 (#51, #53). Khi ghi kết quả cần ghi rõ nguồn mã cho FR-04 đến FR-06. Chờ nhóm xác nhận quy ước chung và cung cấp định nghĩa NFR-06.
+FR-04 là chú giải và dữ liệu thiếu, FR-05 là chi tiết, FR-06 là so sánh theo mã gốc đã chốt. Xếp hạng là phần bổ sung theo #19, không có mã yêu cầu gốc riêng, được kiểm bằng RANK-01 (#51, #53). Nhãn FR-06 cho xếp hạng trong thiết kế Frontend cần được Đức sửa khi đồng bộ ở #41 hoặc #46.
 
 ## 12. Checklist review tài liệu
 

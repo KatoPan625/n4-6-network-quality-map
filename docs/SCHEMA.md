@@ -230,7 +230,7 @@ Service Drop All là định nghĩa nhóm chọn cho dữ liệu mô phỏng, kh
 - View áp dụng biên `[)` khi KPI càng cao càng tốt và `(]` khi KPI càng thấp càng tốt. Vùng `partial` vẫn được phân loại nếu có `value` hợp lệ; nếu `value` là NULL thì `quality_level` là NULL.
 - `traffic` không có ngưỡng chất lượng.
 
-Các mức `team_proposed` dùng cho demo theo [thiết kế §6.4](https://github.com/KatoPan625/n4-6-network-quality-map/blob/49c4527cbe826ffa6b1ca4480f501ad07e85ca84/docs/DESIGN.md). Nhóm chưa có ngưỡng chính thức của nhà mạng.
+Các mức `team_proposed` dùng cho demo theo [thiết kế §6.4](DESIGN.md). Nhóm chưa có ngưỡng chính thức của nhà mạng.
 
 | KPI | Tốt | Trung bình | Kém |
 |---|---|---|---|
@@ -507,4 +507,4 @@ WHERE status = 'partial'
 
 ---
 
-**Ghi chú phiên bản** — Bản 23/12 giữ cấu trúc tài liệu 16/12. FR-04 đến FR-06 còn khác cách đánh số giữa các tài liệu. NFR-06 chờ nguồn đặc tả ở #42.
+**Ghi chú phiên bản** — Bản 23/12 giữ cấu trúc tài liệu 16/12. Theo [kết quả review #59](https://github.com/KatoPan625/n4-6-network-quality-map/pull/59#issuecomment-7977442847), dùng mã yêu cầu gốc làm quy ước chung, giữ NFR-01 đến NFR-05. Thiết kế Frontend cần đồng bộ cách đánh số FR-04 đến FR-06 trong #41 hoặc #46.
