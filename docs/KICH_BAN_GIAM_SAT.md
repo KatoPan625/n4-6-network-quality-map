@@ -1,4 +1,4 @@
-# Phần việc của Đạt theo phân công tại #54
+# Kịch bản ca giám sát và hướng phát triển
 
 Tài liệu chuẩn bị cho [#54](https://github.com/KatoPan625/n4-6-network-quality-map/issues/54) và [#55](https://github.com/KatoPan625/n4-6-network-quality-map/issues/55).
 
@@ -12,10 +12,10 @@ Demo sử dụng nguồn SIM-4G-2026-10, cấp phường/xã TP.HCM và KPI CSSR
 
 | Bước | Thao tác của nhân viên | Thông tin cần đọc và kết quả mong đợi |
 |---|---|---|
-| 1. Xem vùng kém nhất | Chọn nguồn, CSSR, cấp phường và ngày 15/10. Mở bảng xếp hạng, chọn dòng đầu tiên để kiểm tra. | Xem thứ tự, giá trị, đơn vị, mức chất lượng, số giờ kém và cảnh báo thiếu dữ liệu. Nếu không có vùng mức Kém thì ghi đúng kết quả. Vùng thiếu dữ liệu không tự được coi là vùng có chất lượng kém nhất. |
-| 2. Mở chi tiết | Bấm vào dòng để bản đồ phóng tới vùng, sau đó mở màn chi tiết. | Đọc diễn biến theo giờ, đơn vị, cách tính, ngưỡng, trạng thái và updated_at. Nhận biết trường hợp thiếu dữ liệu, dữ liệu một phần và không có lưu lượng. Xác định khung giờ cần theo dõi thêm. |
-| 3. So sánh | Mở màn so sánh, giữ nguyên vùng, nguồn, KPI và chu kỳ. Ví dụ chọn A là ngày 14/10, B là ngày 15/10. | Đọc giá trị và trạng thái từng bên. Chênh lệch lấy từ delta = B − A. Với CSSR, chênh lệch âm thể hiện suy giảm về giá trị KPI. Nếu một bên thiếu giá trị, hiển thị lý do và để chênh lệch là “—”. |
-| 4. Xuất CSV | Chọn cùng nguồn, vùng và KPI, chu kỳ ngày, khoảng 14–15/10. Tải CSV. | Kiểm tra tham số trong file, giá trị và trạng thái khớp dữ liệu đã xem. Giá trị thiếu để trống. Lưu file cùng ghi chú bàn giao về vùng và khung thời gian cần tiếp tục theo dõi. |
+| 1. Xem vùng kém nhất | Chọn nguồn, CSSR, cấp phường, chu kỳ ngày và khoảng ngày 15–15/10/2026. Mở bảng xếp hạng, chọn dòng đầu tiên để kiểm tra. | Xem thứ tự, giá trị, đơn vị, mức chất lượng, số giờ kém và cảnh báo thiếu dữ liệu. Nếu không có vùng mức Kém thì ghi đúng kết quả. Vùng thiếu dữ liệu không tự được coi là vùng có chất lượng kém nhất. |
+| 2. Mở chi tiết | Bấm vào dòng để bản đồ phóng tới vùng, sau đó mở màn chi tiết. Chuyển chu kỳ từ ngày sang giờ để xem các mốc trong ngày 15/10/2026. | Đọc diễn biến theo giờ, đơn vị, cách tính, ngưỡng, trạng thái và updated_at. Nhận biết trường hợp thiếu dữ liệu, dữ liệu một phần và không có lưu lượng. Xác định khung giờ cần theo dõi thêm. |
+| 3. So sánh | Mở màn so sánh, giữ nguyên vùng, nguồn và KPI. Chuyển chu kỳ từ giờ về ngày, chọn A là ngày 14/10/2026 và B là ngày 15/10/2026. | Đọc giá trị và trạng thái từng bên. Chênh lệch lấy từ delta = B − A. Với CSSR, chênh lệch âm thể hiện suy giảm về giá trị KPI. Nếu một bên thiếu giá trị, hiển thị lý do và để chênh lệch là “—”. |
+| 4. Xuất CSV | Chọn cùng nguồn, vùng và KPI. Giữ chu kỳ ngày như bước 3, chọn khoảng 14–15/10/2026 rồi tải CSV. | Kiểm tra tham số trong file, giá trị và trạng thái khớp dữ liệu đã xem. Giá trị thiếu để trống. Lưu file cùng ghi chú bàn giao về vùng và khung thời gian cần tiếp tục theo dõi. |
 
 Các bước tương ứng [#51](https://github.com/KatoPan625/n4-6-network-quality-map/issues/51), [#41](https://github.com/KatoPan625/n4-6-network-quality-map/issues/41), [#50](https://github.com/KatoPan625/n4-6-network-quality-map/issues/50) và [#46](https://github.com/KatoPan625/n4-6-network-quality-map/issues/46). Cần thử toàn bộ luồng khi các màn đã tích hợp, lưu commit và bộ lọc thực tế làm minh chứng.
 
@@ -38,14 +38,3 @@ Hệ thống hiện phục vụ giám sát KPI 4G tổng hợp theo vùng bằng
 Theo [phương án An đã đăng](https://github.com/KatoPan625/n4-6-network-quality-map/issues/55#issuecomment-7977125838), dữ liệu cộng đồng sẽ có lớp hiển thị riêng. Đo thử khoảng 10 lần mỗi thành viên, nếu nhóm chốt, là bước khảo sát ban đầu. Cỡ mẫu này chưa đủ để xếp hạng nhà mạng.
 
 Hai ý chỉ cân nhắc khi còn thời gian sau #41, #46 và #50 gồm giao diện web thích ứng màn hình điện thoại và thêm chiều xếp hạng “tốt nhất”. Cần mở issue riêng cho ý được nhóm chọn.
-
-**Bình luận dự thảo cho #54**
-
-Mình đã chuẩn bị kịch bản một ca giám sát cho nhân viên kỹ thuật, theo luồng xem vùng kém nhất → mở chi tiết → so sánh hai mốc → xuất CSV.
-
-Kịch bản dùng SIM-4G-2026-10 để minh họa, giữ cùng nguồn, vùng, KPI và chu kỳ khi đối chiếu. Kết quả cần có vùng và khung giờ cần theo dõi, chênh lệch B − A, trạng thái thiếu dữ liệu và file bàn giao. Mất số liệu chưa đủ để kết luận mất sóng.
-
-Mình cũng đã soạn phần hướng phát triển cho #55 theo mục 3, gồm so sánh nhà mạng, dữ liệu cộng đồng và phản ánh chất lượng, tải lên và độ trễ, phân biệt nguyên nhân sự cố và ứng dụng di động. Báo cáo sẽ ghi rõ tốc độ hiện tại là tốc độ tải xuống. Phần dữ liệu cộng đồng dẫn lại phương án An đã đăng.
-
-Khi các màn #41, #46, #50 và #51 được tích hợp, nhóm chạy thử toàn bộ kịch bản và lưu minh chứng. Phần chọn hướng mở rộng và tham gia đo thử cần từng thành viên xác nhận.
-
