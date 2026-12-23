@@ -18,7 +18,7 @@
 | Nguồn | Tham số `source`. Bỏ trống thì dùng nguồn `is_default` (`SIM-4G-2026-10`, bộ mô phỏng của Vũ). Dữ liệu thử của Backend là `BE-SAMPLE` (72 giờ từ 01/10/2026) |
 | Nhãn mô phỏng | `source.data_nature = "simulated"` thì Frontend hiện nhãn **"Dữ liệu mô phỏng"** |
 | Thiếu dữ liệu | `value: null`; không bao giờ thay bằng 0. 0 là số đo thật (ví dụ traffic = 0) |
-| CORS | Chỉ `GET` từ `http://localhost:5173` |
+| CORS | Chỉ `GET` từ `http://localhost:5173` và `http://127.0.0.1:5173` |
 
 ### Trạng thái một vùng
 
@@ -165,7 +165,7 @@ region_code,region_name,kpi_code,unit,period_type,period,value,status,reason,qua
 | HTTP | Khi nào |
 |---|---|
 | 404 | Không có KPI, vùng hoặc nguồn theo mã; mã trong `region` không tồn tại ở cấp `level` đang chọn (`/kpi-values`, `/compare`, `/rankings`, `/exports`); chưa có nguồn mặc định |
-| 422 | Thiếu tham số; `at`/`from`/`to` sai định dạng, không đúng đầu giờ, hoặc ngoài khoảng dữ liệu của nguồn; `from > to`; `level`/`period_type` không hợp lệ. `/rankings`, `/exports`: chỉ truyền một trong `from`/`to`, khoảng quá 31 ngày. Riêng `/rankings`: KPI không có mức tốt/kém (`traffic`), `limit` ngoài 1–50 |
+| 422 | Thiếu tham số; `at`/`from`/`to` sai định dạng, không đúng đầu giờ, hoặc ngoài khoảng dữ liệu của nguồn; `from > to`; `level`/`period_type` không hợp lệ; `region` quá 200 mã. `/rankings`, `/exports`: chỉ truyền một trong `from`/`to`, khoảng quá 31 ngày. Riêng `/rankings`: KPI không có mức tốt/kém (`traffic`), `limit` ngoài 1–50 |
 | 503 | Mất kết nối CSDL, ở mọi endpoint đọc CSDL; báo sau tối đa khoảng 10 giây (`connect_timeout` 5 giây cho mỗi địa chỉ của `localhost`) |
 
 ## 5. Hiệu năng (đo 27/11/2026 trên `SIM-4G-2026-10`, máy local, 1 client, 100 lần, đã bật gzip, `scripts/bench_api.py`)

@@ -13,7 +13,8 @@ from datetime import datetime
 
 import httpx
 
-BASE = "http://localhost:8000"
+# 127.0.0.1 thay localhost: tren Windows localhost thu ::1 truoc, cham them ~200 ms
+BASE = "http://127.0.0.1:8000"
 SOURCE = "SIM-4G-2026-10"
 CASES = [
     ("GET /regions (34 tinh)", "/api/v1/regions", {}),
@@ -34,6 +35,18 @@ CASES = [
         "GET /compare (ngay, tinh)",
         "/api/v1/compare",
         {"kpi": "cssr", "a": "2026-10-01", "b": "2026-10-30"},
+    ),
+    ("GET /rankings (phuong, 30 ngay)", "/api/v1/rankings", {"kpi": "cssr", "level": "ward"}),
+    ("GET /rankings (tinh, 30 ngay)", "/api/v1/rankings", {"kpi": "cssr", "level": "province"}),
+    (
+        "GET /exports (30 ngay, phuong)",
+        "/api/v1/exports",
+        {"kpi": "cssr", "level": "ward"},
+    ),
+    (
+        "GET /exports (gio, tinh, 1 ngay)",
+        "/api/v1/exports",
+        {"kpi": "cssr", "period_type": "hour", "from": "2026-10-15", "to": "2026-10-15"},
     ),
 ]
 
