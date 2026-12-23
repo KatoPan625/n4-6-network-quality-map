@@ -71,6 +71,7 @@ export default function MapView({
   kpiItemsMap,
   kpiMeta,
   level,
+  focusedRegion,
   onSelectRegion,
   onDrillDownWard,
   onBackToProvince,
@@ -78,18 +79,21 @@ export default function MapView({
   const mapContainerRef = useRef(null)
   const mapInstanceRef = useRef(null)
   const geoJsonLayerRef = useRef(null)
+  const highlightLayerRef = useRef(null)
 
   // Lưu giá trị mới nhất trong ref để tránh stale closure và giữ nguyên góc nhìn khi đổi KPI/giờ
   const kpiMapRef = useRef(kpiItemsMap)
   const kpiMetaRef = useRef(kpiMeta)
   const levelRef = useRef(level)
+  const focusedRegionRef = useRef(focusedRegion)
   const onSelectRegionRef = useRef(onSelectRegion)
   const onDrillDownWardRef = useRef(onDrillDownWard)
 
   useEffect(() => {
+    focusedRegionRef.current = focusedRegion
     onSelectRegionRef.current = onSelectRegion
     onDrillDownWardRef.current = onDrillDownWard
-  }, [onSelectRegion, onDrillDownWard])
+  }, [focusedRegion, onSelectRegion, onDrillDownWard])
 
   // 1. Khởi tạo Leaflet Map (chỉ chạy 1 lần khi mount)
   useEffect(() => {
@@ -109,9 +113,15 @@ export default function MapView({
         '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> | Ranh giới: <a href="https://sapnhap.bando.com.vn" target="_blank">sapnhap.bando.com.vn (Bộ NN&MT)</a>, CC BY-NC 4.0',
     }).addTo(map)
 
+    // Pane riêng cho viền nổi từ bảng xếp hạng để không bắt sự kiện chuột và không mất khi đổi KPI/giờ
+    const highlightPane = map.createPane('rankings-highlight')
+    highlightPane.style.zIndex = '450'
+    highlightPane.style.pointerEvents = 'none'
+
     mapInstanceRef.current = map
 
     return () => {
+      highlightLayerRef.current = null
       map.remove()
       mapInstanceRef.current = null
     }
@@ -195,13 +205,23 @@ export default function MapView({
 
     geoJsonLayerRef.current = geoJsonLayer
 
-    try {
-      const bounds = geoJsonLayer.getBounds()
-      if (bounds.isValid()) {
-        map.fitBounds(bounds, { padding: [20, 20], maxZoom: level === 'ward' ? 13 : 8 })
+    // Nếu đang chờ phóng tới một vùng từ bảng xếp hạng ở đúng cấp này thì nhường cho effect highlight
+    const pendingFocus =
+      focusedRegionRef.current &&
+      focusedRegionRef.current.level === level &&
+      geoJsonData.features?.some(
+        (f) => f.properties?.region_code === focusedRegionRef.current.regionCode
+      )
+
+    if (!pendingFocus) {
+      try {
+        const bounds = geoJsonLayer.getBounds()
+        if (bounds.isValid()) {
+          map.fitBounds(bounds, { padding: [20, 20], maxZoom: level === 'ward' ? 13 : 8 })
+        }
+      } catch (e) {
+        console.warn('Không thể fitBounds:', e)
       }
-    } catch (e) {
-      console.warn('Không thể fitBounds:', e)
     }
   }, [geoJsonData, level])
 
@@ -235,6 +255,65 @@ export default function MapView({
       }
     })
   }, [kpiItemsMap, kpiMeta])
+
+  // 4. Effect 3: Viền nổi và phóng tới vùng được chọn từ bảng xếp hạng (chạy sau Effect 1 dựng lớp)
+  useEffect(() => {
+    const map = mapInstanceRef.current
+    if (!map) return
+
+    if (highlightLayerRef.current) {
+      map.removeLayer(highlightLayerRef.current)
+      highlightLayerRef.current = null
+    }
+
+    if (!focusedRegion || !geoJsonData || focusedRegion.level !== level) return
+
+    const targetFeature = geoJsonData.features?.find(
+      (f) => f.properties?.region_code === focusedRegion.regionCode
+    )
+    if (!targetFeature) return
+
+    const highlightLayer = L.geoJSON(targetFeature, {
+      pane: 'rankings-highlight',
+      interactive: false,
+      style: {
+        color: COLORS.highlight,
+        weight: 4,
+        opacity: 1,
+        fill: false,
+        dashArray: null,
+      },
+    }).addTo(map)
+    highlightLayerRef.current = highlightLayer
+
+    try {
+      const bounds = highlightLayer.getBounds()
+      if (bounds.isValid()) {
+        const mapSize = map.getSize()
+        const isSideDrawer = window.innerWidth >= 780
+        const leftPad = isSideDrawer ? 40 : 20
+        const topPad = isSideDrawer ? 60 : Math.min(48, Math.round(mapSize.y * 0.12))
+        const rightPad = isSideDrawer ? 460 : 20
+        const bottomPad = isSideDrawer
+          ? mapSize.x < 1080
+            ? 58
+            : 40
+          : Math.min(
+              Math.round(mapSize.y * 0.6) + 28,
+              Math.max(20, mapSize.y - topPad - 40)
+            )
+        map.stop()
+        map.flyToBounds(bounds, {
+          paddingTopLeft: [leftPad, topPad],
+          paddingBottomRight: [rightPad, bottomPad],
+          maxZoom: level === 'ward' ? 14 : 9,
+          duration: 0.6,
+        })
+      }
+    } catch (e) {
+      console.warn('Không thể flyToBounds:', e)
+    }
+  }, [focusedRegion, geoJsonData, level])
 
   const handleOpenHcmChart = () => {
     const hcmFeature =

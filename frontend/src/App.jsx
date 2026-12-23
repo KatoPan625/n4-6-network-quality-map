@@ -3,7 +3,9 @@ import FilterBar from './components/FilterBar'
 import MapView from './components/MapView'
 import Legend from './components/Legend'
 import RegionModal from './components/RegionModal'
+import RankingsPanel from './components/RankingsPanel'
 import { fetchKpis, fetchSources, fetchRegions, fetchKpiValues } from './api/client'
+import { isQualityKpi } from './utils/colorScale'
 import {
   getSourceTimeBounds,
   getDefaultAtForSource,
@@ -37,6 +39,10 @@ export default function App() {
 
   // Vùng được chọn để xem biểu đồ chi tiết
   const [selectedRegion, setSelectedRegion] = useState(null)
+
+  // Trạng thái bảng xếp hạng vùng kém và vùng đang phóng tới trên bản đồ
+  const [isRankingsOpen, setIsRankingsOpen] = useState(false)
+  const [focusedRegion, setFocusedRegion] = useState(null)
 
   const isLoading = loadingGeoJson || loadingKpi
   const geoJsonData = geoJsonState.level === level ? geoJsonState.data : null
@@ -166,6 +172,7 @@ export default function App() {
   const currentKpiMeta = useMemo(() => {
     return kpis.find((k) => k.kpi_code === selectedKpi) || kpiResponse?.kpi
   }, [kpis, selectedKpi, kpiResponse])
+  const canOpenRankings = isQualityKpi(currentKpiMeta)
 
   // Duyệt toàn bộ danh sách items để lấy mốc updated_at mới nhất khác null
   const latestUpdatedAt = useMemo(() => {
@@ -192,11 +199,41 @@ export default function App() {
   // Handlers cập nhật bộ lọc kèm trạng thái loading/lỗi và giới hạn thời gian
   const handleChangeLevel = (newLevel) => {
     if (newLevel === level) return
+    setFocusedRegion(null)
     setLevel(newLevel)
     setLoadingGeoJson(true)
     setGeoJsonError(null)
     setLoadingKpi(true)
     setKpiError(null)
+  }
+
+  const handleToggleRankings = () => {
+    if (isRankingsOpen) {
+      setIsRankingsOpen(false)
+      setFocusedRegion(null)
+    } else {
+      setIsRankingsOpen(true)
+    }
+  }
+
+  const handleCloseRankings = () => {
+    setIsRankingsOpen(false)
+    setFocusedRegion(null)
+  }
+
+  const handleFocusRankedRegion = (regionCode, targetLevel) => {
+    setFocusedRegion((prev) => ({
+      regionCode,
+      level: targetLevel,
+      seq: (prev?.seq ?? 0) + 1,
+    }))
+    if (targetLevel !== level) {
+      setLevel(targetLevel)
+      setLoadingGeoJson(true)
+      setGeoJsonError(null)
+      setLoadingKpi(true)
+      setKpiError(null)
+    }
   }
 
   const handleSelectKpi = (newKpi) => {
@@ -269,6 +306,9 @@ export default function App() {
         selectedSource={selectedSource}
         onChangeSource={handleChangeSource}
         loading={isLoading}
+        isRankingsOpen={isRankingsOpen}
+        canOpenRankings={canOpenRankings}
+        onToggleRankings={handleToggleRankings}
       />
 
       {/* Thông báo lỗi gộp nếu có (không ghi đè lẫn nhau) */}
@@ -286,12 +326,13 @@ export default function App() {
       )}
 
       {/* Khu vực Bản đồ + Chú giải */}
-      <main className="main-content">
+      <main className={`main-content ${isRankingsOpen ? 'rankings-open' : ''}`}>
         <MapView
           geoJsonData={geoJsonData}
           kpiItemsMap={kpiItemsMap}
           kpiMeta={currentKpiMeta}
           level={level}
+          focusedRegion={focusedRegion}
           onSelectRegion={setSelectedRegion}
           onDrillDownWard={() => handleChangeLevel('ward')}
           onBackToProvince={() => handleChangeLevel('province')}
@@ -304,6 +345,21 @@ export default function App() {
           updatedAt={latestUpdatedAt}
           sourceMeta={currentSourceMeta}
         />
+
+        {isRankingsOpen && (
+          <RankingsPanel
+            kpiMeta={currentKpiMeta}
+            selectedKpi={selectedKpi}
+            sourceMeta={currentSourceMeta}
+            selectedSource={selectedSource}
+            mapLevel={level}
+            focusedRegion={focusedRegion}
+            isModalOpen={Boolean(selectedRegion)}
+            onFocusRegion={handleFocusRankedRegion}
+            onOpenDetail={setSelectedRegion}
+            onClose={handleCloseRankings}
+          />
+        )}
       </main>
 
       {/* Modal biểu đồ chuỗi thời gian khi click vùng */}
