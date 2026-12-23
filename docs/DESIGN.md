@@ -53,7 +53,7 @@ Hệ thống cung cấp bản đồ số để nhân viên kỹ thuật giám s�
 
 ### 2.2. Nguyên tắc xuyên suốt
 
-1. Dùng mã ổn định (`region_code`, `cell_code`, `kpi_code`, `source_code`) để trao đổi giữa CSDL, Backend, Frontend và file dữ liệu; không dùng khóa tự tăng làm mã giao tiếp.
+1. API vùng, Frontend và CSV dùng mã ổn định (`region_code`, `kpi_code`, `source_code`). Chỉ dùng `cell_code` nội bộ khi nạp và đối chiếu dữ liệu.
 2. Frontend lấy danh sách KPI và nguồn dữ liệu từ API, không viết cứng trong giao diện.
 3. Dữ liệu mô phỏng phải được gắn nhãn `data_nature = simulated`.
 4. Dữ liệu thiếu được biểu diễn bằng `NULL` và trạng thái tương ứng; không thay bằng số 0.
@@ -623,7 +623,7 @@ PR #29 đã merge, giới hạn `GITHUB_TOKEN` bằng `permissions: contents: re
 | Xác thực | Chưa có xác thực người dùng; chỉ phù hợp môi trường demo local |
 | Ngưỡng KPI | `team_proposed` là ngưỡng nhóm đề xuất; nếu có chuẩn nghiệp vụ chính thức được cung cấp thì cần rà soát lại |
 
-**Đồng bộ tài liệu CSDL:** `docs/SCHEMA.md` là tài liệu Database Schema chi tiết. Bản Schema cập nhật ngày 05/12 cần được đồng bộ lên `main` nếu repository còn đang giữ bản cũ ngày 19/11. Không thay đổi DDL chỉ vì cập nhật tài liệu; chỉ thay đổi SQL khi có diff được review và kiểm thử.
+Xem [tài liệu CSDL](SCHEMA.md) để đối chiếu cách tổng hợp, ngưỡng và thời điểm cập nhật. Đợt rà soát #42 ngày 23/12 dựa trên DDL tại `e6157bb`. Bản 05/12 được nhắc trong kế hoạch trước đây chưa được tìm thấy riêng trong lịch sử `main`.
 
 ## 13. Tổ chức tài liệu và rà soát chéo
 

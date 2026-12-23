@@ -4,7 +4,7 @@
 **Phạm vi:** Mạng di động 4G · Cell / giờ · 30 ngày  
 **CSDL:** PostgreSQL + PostGIS  
 **Schema PostgreSQL:** `n46`  
-**Trạng thái:** Đã chạy và kiểm thử trên PostgreSQL 17 + PostGIS 3.5 ngày 19/11/2026 (Backend): tạo đối tượng, ràng buộc, tổng hợp, materialized view.
+**Rà soát ngày 23/12/2026** theo [DDL](../db/N4.6_Database_Schema.sql), [ngưỡng](../db/N4.6_KPI_Thresholds.sql) và [thiết kế](DESIGN.md) tại `e6157bb`. Mốc 19/11/2026 là lần Backend kiểm thử cấu trúc trên PostgreSQL 17 và PostGIS 3.5.
 
 ---
 
@@ -14,13 +14,13 @@
 |---|---|
 | Công nghệ mạng giai đoạn 1 | Chỉ nạp 4G (`rat = '4G'`); schema cho phép `4G` và `5G` để mở rộng sau (`DEFAULT '4G'`) |
 | Phạm vi hành chính | 34 tỉnh/thành trên toàn quốc; dữ liệu phường/xã chi tiết chỉ cho TP.HCM (168 đơn vị) |
-| Quy mô cell | Khoảng 1.000 cell mô phỏng |
+| Quy mô cell | 996 cell 4G mô phỏng, gồm 336 ở TP.HCM và 660 ở 33 tỉnh/thành còn lại |
 | Khoảng thời gian ví dụ | 01/10/2026 00:00 đến trước 31/10/2026 00:00, giờ `Asia/Ho_Chi_Minh` (720 giờ) |
 | Độ phân giải thời gian | Theo giờ; lưu `TIMESTAMPTZ` |
 | Bộ KPI ban đầu | `cssr`, `service_drop_all`, `user_throughput`, `traffic` |
 | Bản chất dữ liệu | Mô phỏng; `data_nature = 'simulated'` |
 | Tọa độ trạm/cell | Không lưu tọa độ trạm. Cell liên kết với tỉnh và, khi có dữ liệu chi tiết, với phường/xã |
-| Cách trao đổi giữa Backend / Frontend / file dữ liệu | Dùng các mã ổn định như `region_code`, `cell_code`, `kpi_code`, `source_code`; không dùng ID tự tăng làm mã trao đổi |
+| Mã trao đổi | API vùng, giao diện và CSV dùng `region_code`, `kpi_code`, `source_code`. Mã `cell_code` chỉ dùng nội bộ khi nạp và đối chiếu dữ liệu. |
 
 > **Lưu ý:** `period_to` là mốc kết thúc không bao gồm (exclusive). Ví dụ 01–30/10/2026 được lưu dưới dạng `[2026-10-01 00:00 +07, 2026-10-31 00:00 +07)`, tương ứng 720 giờ.
 
@@ -142,6 +142,20 @@ Cộng tất cả giá trị Traffic hợp lệ trong phạm vi vùng/giờ, đ�
 
 Trạng thái được tính **riêng cho từng KPI**.
 
+### 4.4 Tổng hợp theo ngày và phân loại
+
+View ngày tính trực tiếp từ các cặp cell và giờ cùng nguồn theo giờ Việt Nam. Với KPI chất lượng, chia tổng tích KPI và Traffic cho tổng Traffic của các cặp hợp lệ có Traffic dương. Traffic được cộng độc lập. So sánh `cell_hours_reported` với `cell_hours_expected` để xác định độ đầy đủ trong ngày. Một cell có thể báo cáo ở một số giờ mà ngày vẫn là `partial`.
+
+Các mức `team_proposed` dùng cho demo theo [thiết kế §6.4](DESIGN.md). Nhóm chưa có ngưỡng chính thức của nhà mạng.
+
+| KPI | Tốt | Trung bình | Kém |
+|---|---|---|---|
+| CSSR (%) | ≥ 98 | ≥ 95 và < 98 | < 95 |
+| Service Drop All (%) | ≤ 2 | > 2 và ≤ 5 | > 5 |
+| User Throughput (Mbps) | ≥ 16 | ≥ 5 và < 16 | < 5 |
+
+Traffic không phân loại. Khi không có cặp hợp lệ, vùng có `status=missing`. Khi có báo cáo hợp lệ nhưng tổng trọng số bằng 0, trạng thái vẫn phản ánh độ đầy đủ. Với KPI chất lượng, API `/kpi-values` trả `value=null`, `reason=no_positive_traffic` và CSV để trống giá trị. Bản thân Traffic bằng 0 vẫn là số 0 hợp lệ.
+
 ## 5. Quy tắc không gian và liên kết Cell
 
 ### 5.1 `regions`
@@ -205,10 +219,10 @@ Không dùng số 0 để đại diện dữ liệu thiếu. Số 0 chỉ đư�
 | Bảng | Chức năng |
 |---|---|
 | `regions` | 34 tỉnh/thành và 168 phường/xã TP.HCM; lưu ranh giới hành chính |
-| `cells` | Danh mục khoảng 1.000 cell 4G; liên kết tỉnh và phường/xã nếu có |
+| `cells` | Danh mục 996 cell 4G trong bộ mô phỏng, liên kết tỉnh và phường/xã nếu có |
 | `data_sources` | Mô tả nguồn, bản chất dữ liệu, thời gian, không gian, cách mô phỏng, giả định và giới hạn |
 | `kpis` | Danh mục KPI, đơn vị, chiều tốt, cách tổng hợp và cách tính |
-| `kpi_thresholds` | Ngưỡng tốt/trung bình/kém và căn cứ; chưa seed ngưỡng số khi chưa có nguồn được xác nhận |
+| `kpi_thresholds` | Ngưỡng nhóm đề xuất cho ba KPI chất lượng, nạp bằng `db/N4.6_KPI_Thresholds.sql` |
 | `cell_kpi_values` | Giá trị KPI đã tính trực tiếp cho từng cell, KPI và giờ; không lưu counter |
 
 ### 7.2 Các View và Materialized View
@@ -250,7 +264,9 @@ ANALYZE n46.mv_region_kpi;
 ANALYZE n46.mv_region_kpi_daily;
 ```
 
-Refresh không chạy tự động. Vì bộ dữ liệu mô phỏng dự kiến nạp một lần, nhóm refresh sau lần nạp dữ liệu ban đầu; nếu cập nhật KPI/cell/nguồn/ngưỡng sau đó thì phải refresh lại cả hai MV. API không nên đọc MV trước khi refresh lần đầu.
+CSDL không tự làm mới khi sửa dữ liệu. [Script sinh mô phỏng](../backend/scripts/generate_simulation.py) gọi [script refresh](../db/N4.6_Refresh_Materialized_Views.sql) sau khi nạp. Nếu sửa riêng dữ liệu, danh mục hoặc ngưỡng, cần làm mới cả hai MV trước khi đọc kết quả.
+
+Trong hai view vùng, `updated_at` lấy mốc cập nhật mới nhất của các bản ghi KPI và Traffic liên quan, kể cả Traffic của vùng. `period_start` hoặc `local_date` xác định kỳ dữ liệu. Việc chỉ làm mới MV hoặc thay ngưỡng không nhất thiết làm thay đổi `updated_at`.
 
 **Benchmark do Backend cung cấp** (996 cell, 2.868.480 dòng `cell_kpi_values`, khoảng 832 MB):
 
@@ -296,7 +312,7 @@ Các trường quan trọng: `kpi_code`, `kpi_name`, `kpi_group`, `unit`, `highe
 
 ### 8.3 `data_sources`
 
-Nguồn mô phỏng mẫu: `SIM-4G-2026-10`, `source_type = 'simulation'`, `data_nature = 'simulated'`, thời gian 30 ngày. `collection_method`, `assumptions` và `limitations` hiện là nội dung chờ Data/QA điền chi tiết theo thuật toán mô phỏng thực tế.
+Nguồn mặc định `SIM-4G-2026-10` dùng `sim-4g-v1.1`, seed `202610`, gồm 996 × 720 × 4 = 2.868.480 bản ghi dự kiến. Script ghi phương pháp, giả định và giới hạn vào metadata. Các ước tính số dòng MV ở §7.3 chỉ tính nguồn này. `BE-SAMPLE` là nguồn thử riêng, dài 72 giờ. Cả hai có `data_nature=simulated`. Xem [phương pháp mô phỏng](../backend/docs/data-simulation.md).
 
 ## 9. Giới hạn và giả định của Demo
 
@@ -313,7 +329,7 @@ Nguồn mô phỏng mẫu: `SIM-4G-2026-10`, `source_type = 'simulation'`, `data
 2. **Data/QA:** nạp GeoJSON 34 tỉnh và 168 phường/xã TP.HCM; nạp danh sách cell; tạo dữ liệu KPI mô phỏng theo từng cell/giờ; điền phương pháp, giả định, seed và giới hạn trong `data_sources`.
 3. **An + Data/QA:** kiểm tra kết quả tổng hợp theo giờ/ngày, trường hợp Traffic bằng 0, thiếu KPI, thiếu Traffic và vùng partial.
 4. **Backend:** API đọc từ `mv_region_kpi` / `mv_region_kpi_daily`; sau khi nạp dữ liệu và ngưỡng, refresh hai MV và chạy `ANALYZE`.
-5. **Frontend:** dùng `region_code`, `cell_code`, `kpi_code`, `period_start`/`local_date`, `status`, `quality_level`, `data_nature` để hiển thị bản đồ và nhãn “Dữ liệu mô phỏng”.
+5. **Frontend:** ghép ranh giới và KPI bằng `region_code`, hiển thị kỳ, trạng thái, mức chất lượng và nhãn “Dữ liệu mô phỏng”. GeoJSON chứa đường biên hành chính. Các trường `cells_reported` và `cells_total` là số đếm.
 6. **Leader:** đối chiếu kết quả với yêu cầu Mentor, theo dõi các điểm cần xác nhận từ KPI dictionary và cập nhật tài liệu.
 
 ## 11. Câu lệnh tham khảo

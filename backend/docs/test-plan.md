@@ -362,12 +362,25 @@ Một test case chỉ được đánh dấu PASS sau khi có kết quả chạy 
 
 Các test ID trong tài liệu này là mã kiểm thử nội bộ, không phải mã yêu cầu FR/NFR chính thức.
 
-Việc ánh xạ sang FR/NFR cần căn cứ tài liệu đặc tả yêu cầu đã được nhóm xác nhận. Không tự suy diễn mã yêu cầu khi chưa có nguồn đối chiếu.
+Đối chiếu ngày 23/12/2026 theo [bản yêu cầu khởi đầu, dòng 26–42](https://github.com/KatoPan625/n4-6-network-quality-map/blob/591d7cc/docs/REQUIREMENTS.md#L26), [thiết kế Frontend §1.2](../../frontend/docs/design.md) và [quyết định #19](https://github.com/KatoPan625/n4-6-network-quality-map/issues/19). Cột đầu giữ mã gốc để truy vết. Khi dùng tài liệu Frontend cần đối chiếu theo chức năng vì đánh số khác nhau. Bảng liên kết yêu cầu với ca kiểm thử, kết quả thực hiện ghi ở [test-results.md](test-results.md).
 
-| Mã yêu cầu chính thức | Nội dung yêu cầu | Test ID liên quan | Trạng thái |
+| Mã gốc | Yêu cầu | Ca kiểm thử hoặc minh chứng | Đối chiếu phạm vi hiện tại |
 |---|---|---|---|
-| FR-02 đến FR-08 | Chờ đối chiếu tài liệu đặc tả | Cập nhật sau | Chưa xác nhận |
-| NFR-01 đến NFR-06 | Chờ đối chiếu tài liệu đặc tả | Cập nhật sau | Chưa xác nhận |
+| FR-02 | Bản đồ chất lượng tương tác | API-05, API-06, API-11, UI-01 | Frontend FR-02 |
+| FR-03 | Lọc vùng, KPI, thời gian | API-03, API-04, API-08–11, API-16, UI-07 | Frontend FR-03 |
+| FR-04 | Chú giải, màu và phân biệt thiếu dữ liệu với 0 | DATA-09, KPI-05–08, UI-01–04 | Frontend gộp chú giải vào FR-03 |
+| FR-05 | Chi tiết KPI của vùng | API-12, UI-05, #41 | Frontend FR-04 |
+| FR-06 | So sánh hai kỳ | API-13, UI-06, #50 | Frontend FR-05 |
+| FR-07 | Xuất báo cáo | EXPORT-01–06, #40, #46 | Frontend FR-07, định dạng CSV |
+| FR-08 | Dữ liệu demo và hướng dẫn nạp | DATA-01–06, DATA-10–12, #45, #47 | Theo #19, nạp bằng script, bỏ luồng nhập file trên giao diện |
+| NFR-01 | Bảo vệ dữ liệu | SEC-01–04, [rà soát #42](../../docs/RA_SOAT_42.md) | Kiểm cả API, GeoJSON, giao diện và CSV |
+| NFR-02 | Đơn vị, cách tính, chú giải, thời điểm cập nhật | API-03, KPI-01–04, UI-01, UI-05, #41, #53 | CSV 17 cột thiếu cách tính, chờ quyết định ở #53 |
+| NFR-03 | Nguồn, giấy phép và ghi công bản đồ | [SCHEMA §5.3](../../docs/SCHEMA.md), [MapView](../../frontend/src/components/MapView.jsx) | Kiểm thủ công ghi công nền và ranh giới |
+| NFR-04 | Thao tác và hiệu năng lab | UI-07–08, PERF-01–04, #40 | Tách kết quả theo máy, SHA và cấu hình đo |
+| NFR-05 | Tái lập demo | DATA-12, API-01–02, #47 | Đề xuất trong bản gốc, cần minh chứng máy khác |
+| NFR-06 | Chưa có định nghĩa trong bản gốc | Chờ nguồn đặc tả tại #42 | Chưa gán ca kiểm thử |
+
+Xếp hạng là phần bổ sung theo #19, ứng với FR-06 trong thiết kế Frontend và ca RANK-01 (#51, #53). Khi ghi kết quả cần ghi rõ nguồn mã cho FR-04 đến FR-06. Chờ nhóm xác nhận quy ước chung và cung cấp định nghĩa NFR-06.
 
 ## 12. Checklist review tài liệu
 
