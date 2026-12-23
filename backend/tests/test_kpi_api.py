@@ -222,8 +222,40 @@ def test_compare_delta_is_b_minus_a_and_null_when_missing():
     }
     ok = items[POOR_WARD]
     assert ok["delta"] == round(ok["value_b"] - ok["value_a"], 4)
+    assert ok["reason_a"] is None and ok["reason_b"] is None
     assert items[ZERO_TRAFFIC_WARD]["value_b"] is None
     assert items[ZERO_TRAFFIC_WARD]["delta"] is None
+    assert items[ZERO_TRAFFIC_WARD]["reason_a"] is None
+    assert items[ZERO_TRAFFIC_WARD]["reason_b"] == "no_positive_traffic"
+    assert all("aggregation" not in k for i in items.values() for k in i)
+    missing = get(
+        "/api/v1/compare",
+        kpi="cssr",
+        level="province",
+        period_type="hour",
+        a=hour_a,
+        b=HOUR,
+        region=[MISSING_PROVINCE],
+    ).json()["items"][0]
+    assert missing["status_b"] == "missing"
+    assert missing["value_b"] is None
+    assert missing["delta"] is None
+    assert missing["reason_a"] is None
+    assert missing["reason_b"] is None
+    assert all("aggregation" not in k for k in missing)
+    swapped = get(
+        "/api/v1/compare",
+        kpi="cssr",
+        level="ward",
+        period_type="hour",
+        a=HOUR,
+        b=hour_a,
+        region=[ZERO_TRAFFIC_WARD],
+    ).json()["items"][0]
+    assert swapped["value_a"] is None
+    assert swapped["delta"] is None
+    assert swapped["reason_a"] == "no_positive_traffic"
+    assert swapped["reason_b"] is None
 
 
 THRESHOLDS_SQL = Path(__file__).resolve().parents[2] / "db" / "N4.6_KPI_Thresholds.sql"

@@ -128,11 +128,14 @@ def parse_at(period_type: PeriodType, raw: str, source: dict) -> datetime | date
     return at
 
 
+def to_reason(aggregation_status: str | None) -> str | None:
+    return aggregation_status if aggregation_status == "no_positive_traffic" else None
+
+
 def to_item(row) -> dict:
     """status giu ok/partial/missing; aggregation_status chi lo ra qua 'reason'."""
     item = dict(row)
-    agg = item.pop("aggregation_status")
-    item["reason"] = agg if agg == "no_positive_traffic" else None
+    item["reason"] = to_reason(item.pop("aggregation_status"))
     return item
 
 
@@ -243,8 +246,12 @@ def compare(
     rows = session.execute(
         text(
             "SELECT x.region_code, x.region_name, "
-            "x.value::float8 AS value_a, x.status AS status_a, x.quality_level AS quality_level_a, "
-            "y.value::float8 AS value_b, y.status AS status_b, y.quality_level AS quality_level_b "
+            "x.value::float8 AS value_a, x.status AS status_a, "
+            "x.aggregation_status AS aggregation_status_a, "
+            "x.quality_level AS quality_level_a, "
+            "y.value::float8 AS value_b, y.status AS status_b, "
+            "y.aggregation_status AS aggregation_status_b, "
+            "y.quality_level AS quality_level_b "
             f"FROM {view} x JOIN {view} y ON y.region_code = x.region_code "
             "AND y.kpi_code = x.kpi_code AND y.source_code = x.source_code "
             f"AND y.{tcol} = :b WHERE x.source_code = :src AND x.kpi_code = :kpi "
@@ -264,6 +271,8 @@ def compare(
     items = []
     for r in rows:
         item = dict(r)
+        item["reason_a"] = to_reason(item.pop("aggregation_status_a"))
+        item["reason_b"] = to_reason(item.pop("aggregation_status_b"))
         both = r["value_a"] is not None and r["value_b"] is not None
         item["delta"] = round(r["value_b"] - r["value_a"], 4) if both else None
         items.append(item)
