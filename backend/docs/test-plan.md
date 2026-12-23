@@ -375,7 +375,7 @@ Các test ID trong tài liệu này là mã kiểm thử nội bộ, không ph�
 | FR-08 | Dữ liệu demo và hướng dẫn nạp | DATA-01–06, DATA-10–12, #45, #47 | Theo #19, nạp bằng script, bỏ luồng nhập file trên giao diện |
 | NFR-01 | Bảo vệ dữ liệu | SEC-01–04, [rà soát #42](../../docs/RA_SOAT_42.md) | Kiểm cả API, GeoJSON, giao diện và CSV |
 | NFR-02 | Đơn vị, cách tính, chú giải, thời điểm cập nhật | API-03, KPI-01–04, UI-01, UI-05, #41, #53 | CSV 17 cột thiếu cách tính, chờ quyết định ở #53 |
-| NFR-03 | Nguồn, giấy phép và ghi công bản đồ | [SCHEMA §5.3](../../docs/SCHEMA.md), [MapView](../../frontend/src/components/MapView.jsx) | Kiểm thủ công ghi công nền và ranh giới |
+| NFR-03 | Nguồn, giấy phép và ghi công bản đồ | [SCHEMA §4.1.1](../../docs/SCHEMA.md), [MapView](../../frontend/src/components/MapView.jsx) | Kiểm thủ công ghi công nền và ranh giới |
 | NFR-04 | Thao tác và hiệu năng lab | UI-07–08, PERF-01–04, #40 | Tách kết quả theo máy, SHA và cấu hình đo |
 | NFR-05 | Tái lập demo | DATA-12, API-01–02, #47 | Đề xuất trong bản gốc, cần minh chứng máy khác |
 | NFR-06 | Chưa có định nghĩa trong bản gốc | Chờ nguồn đặc tả tại #42 | Chưa gán ca kiểm thử |

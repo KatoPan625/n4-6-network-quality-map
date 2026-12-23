@@ -28,7 +28,7 @@ Nguồn `BE-SAMPLE`, lúc 20 giờ ngày 02/10/2026. Các mã dưới đây là 
 ## Cách tái lập
 
 1. Từ thư mục `backend`, với cả hai nguồn đã nạp và hai MV đã làm mới, chạy `uv run --no-sync python scripts/verify_aggregation.py`. Script tính từ dữ liệu gốc và dùng TestClient cho 6 ca KPI vùng, 3 so sánh, 3 chuỗi thời gian và 3 xếp hạng.
-2. Kiểm ngưỡng trong PostgreSQL bằng truy vấn dưới đây rồi so với [SCHEMA §4.4](SCHEMA.md).
+2. Kiểm ngưỡng trong PostgreSQL bằng truy vấn dưới đây rồi so với [SCHEMA §4.5](SCHEMA.md).
 
    ```sql
    SELECT k.kpi_code, t.quality_level, t.min_value, t.max_value, t.threshold_type
