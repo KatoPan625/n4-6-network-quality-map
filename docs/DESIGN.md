@@ -2,10 +2,10 @@
 
 **Đề tài:** Bản đồ số hiển thị chất lượng mạng di động 4G theo khu vực\
 **Nhóm:** 07 – HKDN UTH–VNPT NET\
-**Phiên bản tài liệu:** 1.0 – Bản chốt thiết kế tuần 6\
-**Ngày cập nhật:** 12/12/2026\
+**Phiên bản tài liệu:** 1.1 – Rà soát KPI và cập nhật triển khai\
+**Ngày cập nhật:** 23/12/2026\
 **Phạm vi:** Mạng di động 4G; dữ liệu KPI cấp Cell theo giờ; tổng hợp và hiển thị theo Phường/Tỉnh.
-**Trạng thái:** Bản thiết kế tuần 6 đã cập nhật theo góp ý rà soát của An và kết quả mới nhất trên `main`.
+**Trạng thái:** Đối chiếu với [main tại e6157bb](https://github.com/KatoPan625/n4-6-network-quality-map/commit/e6157bbd685bc404710e404d23de6353ca96b39b). Xem [minh chứng #42](RA_SOAT_42.md).
 
 > **Quy ước trạng thái:** “Đã merge” nghĩa là thay đổi đã có trên nhánh `main`. “Đã viết/chờ PR” nghĩa là đã có code hoặc tài liệu trên nhánh làm việc nhưng chưa được hợp nhất. Các kết quả kiểm thử dưới đây ghi theo lượt chạy và commit cụ thể, không được hiểu là nghiệm thu production.
 
@@ -53,7 +53,7 @@ Hệ thống cung cấp bản đồ số để nhân viên kỹ thuật giám s�
 
 ### 2.2. Nguyên tắc xuyên suốt
 
-1. Dùng mã ổn định (`region_code`, `cell_code`, `kpi_code`, `source_code`) để trao đổi giữa CSDL, Backend, Frontend và file dữ liệu; không dùng khóa tự tăng làm mã giao tiếp.
+1. API vùng, Frontend và CSV dùng mã ổn định (`region_code`, `kpi_code`, `source_code`). Chỉ dùng `cell_code` nội bộ khi nạp và đối chiếu dữ liệu.
 2. Frontend lấy danh sách KPI và nguồn dữ liệu từ API, không viết cứng trong giao diện.
 3. Dữ liệu mô phỏng phải được gắn nhãn `data_nature = simulated`.
 4. Dữ liệu thiếu được biểu diễn bằng `NULL` và trạng thái tương ứng; không thay bằng số 0.
@@ -95,7 +95,7 @@ Các quyết định nghiệp vụ được thống nhất trong Issue #19 ngày
 
 - `/rankings` đã được triển khai trong PR #28 và merge vào `main`.
 - `/exports` đã được triển khai trong PR #30 và merge vào `main`.
-- Phương án streaming CSV theo lô 5.000 dòng và script `setup_demo.ps1` được An báo cáo đã viết; PR streaming CSV dự kiến 14/12 và script demo dự kiến 21/12, chưa xem là đã có trên `main` khi chưa merge.
+- Đã merge xuất CSV theo lô (#43) và demo Backend bằng Docker (#49).
 
 ## 4. Kiến trúc tổng thể
 
@@ -302,7 +302,7 @@ Các ngưỡng trên là `team_proposed`, do nhóm đề xuất cho demo; không
 
 ### 7.2. Danh sách API và trạng thái
 
-| Endpoint | Chức năng | Trạng thái cập nhật 12/12/2026 |
+| Endpoint | Chức năng | Trạng thái cập nhật 23/12/2026 |
 |---|---|---|
 | `GET /health`, `/health/db` | Kiểm tra Backend/CSDL | Đã merge |
 | `GET /api/v1/kpis`, `/sources` | Danh mục KPI và nguồn dữ liệu | Đã merge |
@@ -311,7 +311,7 @@ Các ngưỡng trên là `team_proposed`, do nhóm đề xuất cho demo; không
 | `GET /api/v1/regions/{code}/kpis` | Chuỗi thời gian KPI của một vùng | Đã merge |
 | `GET /api/v1/compare` | So sánh hai mốc và trả `delta` | Đã merge |
 | `GET /api/v1/rankings` | Xếp hạng vùng chất lượng kém | Đã merge trong PR #28 |
-| `GET /api/v1/exports` | Xuất CSV | Đã merge trong PR #30 |
+| `GET /api/v1/exports` | Xuất CSV | #30, #43 và #57 đã merge |
 
 ### 7.3. Quy tắc API chung
 
@@ -360,13 +360,13 @@ Quy tắc:
 - Header là dòng đầu tiên, gồm 17 cột theo API Contract: `region_code`, `region_name`, `kpi_code`, `unit`, `period_type`, `period`, `value`, `status`, `reason`, `quality_level`, `threshold_type`, `cells_reported`, `cells_total`, `updated_at`, `source_code`, `data_nature`, `exported_at`.
 - Giá trị phải giống `/kpi-values` ở cùng điều kiện; dữ liệu thiếu để trống, không ghi 0.
 
-PR #30 đã merge. Bản hiện tại tạo file trong bộ nhớ; phương án streaming theo lô 5.000 dòng được An báo cáo đã viết và chờ PR riêng dự kiến 14/12/2026. Không mô tả streaming là đã có trên `main` cho tới khi PR đó được merge.
+Sau [#43](https://github.com/KatoPan625/n4-6-network-quality-map/pull/43), `/exports` đọc bằng con trỏ phía máy chủ và gửi CSV theo lô 5.000 dòng. [#57](https://github.com/KatoPan625/n4-6-network-quality-map/pull/57) lấy mã KPI cho tên file từ danh mục và giới hạn bộ lọc ở 200 mã vùng mỗi yêu cầu. Vượt giới hạn trả HTTP 422.
 
 ### 7.6. Quyết định vận hành liên quan Backend
 
 - PR #26 đã merge: PostgreSQL chỉ bind `127.0.0.1`; thêm timeout kết nối và xử lý `OperationalError` để API trả 503 thống nhất khi mất CSDL.
 - PR #29 đã merge: GitHub Actions giới hạn `GITHUB_TOKEN` ở quyền `contents: read`.
-- Script `setup_demo.ps1` và cấu hình Docker Compose demo được An báo cáo đã viết nhưng chờ PR dự kiến 21/12/2026; chưa xem là thay đổi đã có trên `main`.
+- `setup_demo.ps1 -WithSample` dựng CSDL, nạp dữ liệu và chạy API qua profile `demo`. `docker compose up -d --wait` mặc định chỉ bật CSDL. Frontend chạy riêng.
 
 ## 8. Thiết kế Frontend
 
@@ -541,9 +541,15 @@ Hai kịch bản CSV gồm xuất CSSR theo ngày cho 34 tỉnh (34 dòng dữ l
 
 #### Kiểm tra tooltip trong PR #35 của Đức
 
-PR #35 đang mở; báo cáo của Đức ghi nhận `npm run lint` và `npm run build` đạt. Kiểm tra thủ công với tên vùng chứa `<b>` cho thấy tooltip hiển thị nguyên văn thẻ thay vì định dạng HTML; tên vùng gốc đã được khôi phục. CI của PR #35 đạt 2/2 checks. Đây là kiểm tra khắc phục tooltip, không thay thế kiểm thử tích hợp Frontend/toàn hệ thống đang `PENDING`.
+PR #35 đã merge (`779db3f`). báo cáo của Đức ghi nhận `npm run lint` và `npm run build` đạt. Kiểm tra thủ công với tên vùng chứa `<b>` cho thấy tooltip hiển thị nguyên văn thẻ thay vì định dạng HTML; tên vùng gốc đã được khôi phục. CI của PR #35 đạt 2/2 checks. Đây là kiểm tra khắc phục tooltip, không thay thế kiểm thử tích hợp Frontend/toàn hệ thống đang `PENDING`.
 
 **Lưu ý về các lượt kiểm thử cũ:** Báo cáo ban đầu của Vũ có Pytest 30/30 và Bruno 11/11 ở giai đoạn trước; tài liệu Backend trước đó cũng từng ghi QA 35/35. Các con số này là kết quả của lượt/bộ kiểm tra trước, không cộng dồn với kết quả cập nhật ngày 12/12. Lượt kiểm tra của An tại commit `9bb2897` là mốc đã xác nhận trước đó; kết quả mới của Vũ đã được ghi vào `main` qua PR #34.
+
+#### Cập nhật tháng 12 sau PR #34
+
+[#49](https://github.com/KatoPan625/n4-6-network-quality-map/pull/49) ghi nhận QA 41/41. [#57](https://github.com/KatoPan625/n4-6-network-quality-map/pull/57) ghi nhận pytest 53 ca đạt, Bruno 15/15 request và 48/48 assertion.
+
+Ngày 23/12, `verify_aggregation.py` khớp 15/15 ca. Đối chiếu 16 file CSV theo giờ ngày 02/10/2026 trên hai nguồn, bốn KPI và hai cấp vùng cho thấy 38.784 dòng khớp `/kpi-values` ở các trường chung. Phạm vi này chưa bao gồm mọi ngày và mọi bộ lọc. Xem [bảng rà soát](RA_SOAT_42.md).
 
 ### 10.3. Benchmark và giới hạn hiệu năng
 
@@ -561,14 +567,16 @@ Tài liệu Backend của An ghi nhận benchmark ngày 07/12 trên máy local, 
 
 Lượt recheck của An trên `main` tại commit `9bb2897` ghi nhận `/regions` p50 16,9 ms cấp Tỉnh và 5,6 ms cấp Phường, đạt mục tiêu tại thời điểm đo. Báo cáo benchmark mới hơn của Vũ trong PR #34 có kết quả khác và chưa xác nhận được chính xác commit chạy; xem mục dưới đây, không gộp hai lượt đo thành một.
 
-**Benchmark mới hơn do Vũ báo cáo trong PR #34 (11/12/2026):** 700 request, không có lỗi HTTP.
+**Benchmark do Vũ báo cáo trong PR #34 (11/12/2026):** 700 request, không có lỗi HTTP.
 
 | Endpoint | p50 | p95 | Max | Đánh giá |
 |---|---:|---:|---:|---|
 | `/regions` – 34 Tỉnh | 19,9 ms | 22,6 ms | 48,6 ms | Chưa đạt mục tiêu p50 17 ms |
 | `/regions?level=ward` | 7,7 ms | 8,6 ms | 41,2 ms | Chưa đạt mục tiêu p50 5,7 ms |
 
-Tài liệu Vũ nêu HEAD `9f3dee5` tại thời điểm rà soát nhưng chưa có log xác nhận trực tiếp commit HEAD lúc chạy benchmark. Ghi nhận đây là kết quả mới nhất được báo cáo; cần chạy lại và lưu commit minh chứng trước khi kết luận hiệu năng hiện tại.
+Tài liệu Vũ nêu HEAD `9f3dee5` tại thời điểm rà soát nhưng chưa có log xác nhận trực tiếp commit HEAD lúc chạy benchmark.
+
+Theo [#56](https://github.com/KatoPan625/n4-6-network-quality-map/pull/56), ngày 22/12 An đo trên máy local, commit `f2eb350`, nguồn SIM-4G-2026-10, một client, gzip, 100 lần mỗi ca qua `127.0.0.1`. Cả 11 ca đều không có lỗi. p50 `/regions` đạt 14,3 ms cấp tỉnh và 5,4 ms cấp phường. Kết quả chỉ áp dụng cho môi trường đo này.
 
 Tải đồng thời trên endpoint nặng nhất (chuỗi 720 giờ): 10 client p50 291 ms; 30 client p50 871 ms; mức quan sát khoảng 33 request/giây với một tiến trình Uvicorn. Refresh Materialized View mất khoảng 25 giây và khóa đọc trong thời gian refresh. Khi demo, không nạp dữ liệu hoặc sửa ngưỡng trong lúc trình diễn.
 
@@ -603,27 +611,27 @@ PR #29 đã merge, giới hạn `GITHUB_TOKEN` bằng `permissions: contents: re
 
 ### 11.4. Phạm vi vận hành
 
-- Demo local bằng Docker Compose; CORS cho phép `http://localhost:5173` theo cấu hình hiện tại.
+- CORS cho phép `http://localhost:5173` và `http://127.0.0.1:5173`.
 - Mật khẩu CSDL lưu trong `.env`, không commit; `.env.example` chỉ là mẫu.
 - Bản demo chưa có đăng nhập; phù hợp phạm vi local một người dùng.
 - Không mở dịch vụ CSDL/API ra LAN hoặc Internet khi chưa có xác thực, HTTPS và cấu hình CORS phù hợp.
-- Script `setup_demo.ps1` được báo cáo đã viết nhưng đang chờ PR theo lịch dự kiến 21/12/2026.
+- `setup_demo.ps1 -WithSample` dựng CSDL, nạp dữ liệu và chạy API qua profile `demo`. `docker compose up -d --wait` mặc định chỉ bật CSDL. Frontend chạy riêng.
 
 ## 12. Rủi ro, giới hạn và việc cần hoàn thiện
 
 | Vấn đề | Trạng thái và hướng xử lý |
 |---|---|
-| Tooltip có nguy cơ XSS | Issue #27 đã đóng; bản sửa escape dữ liệu động và kiểm tra chuỗi `<b>` được đưa lên PR #35 (đang mở, CI 2/2 đạt). Chưa xem là đã có trên `main` cho đến khi PR được merge |
-| Streaming CSV | PR #30 đã đưa chức năng xuất CSV lên `main`; streaming theo lô 5.000 dòng là tối ưu tiếp theo, chờ PR riêng dự kiến 14/12 |
-| Kiểm thử tích hợp CSV | PR #34 đã ghi nhận hai kịch bản CSV PASS; đối chiếu toàn bộ CSV với `/kpi-values` vẫn `PENDING` |
+| Tooltip bản đồ | #35 đã merge. Phần nhãn nguồn và thông báo khi thiếu dữ liệu trong màn chi tiết thuộc #41. |
+| Streaming CSV | #43 đã merge. Nếu kết nối ngắt sau HTTP 200, file có thể thiếu dữ liệu. |
+| Đối chiếu CSV | #42 đã kiểm tra ngày 02/10/2026. Theo dõi phạm vi còn lại ở #40. |
 | Frontend integration | Báo cáo đã merge trong PR #34 chưa xác nhận kiểm thử Frontend/toàn hệ thống; tiếp tục để `PENDING` đến khi có minh chứng |
-| Demo Docker | `setup_demo.ps1` và một số cấu hình demo được An báo cáo đã viết, chờ PR dự kiến 21/12 |
+| Demo Docker | #49 đã merge. Kiểm tra trên máy khác thuộc #47. |
 | Benchmark tải đồng thời | Một tiến trình Uvicorn có p50 tăng lên 871 ms ở 30 client; demo giới hạn số người dùng đồng thời |
 | Refresh Materialized View | Refresh mất khoảng 25 giây và khóa đọc; không refresh trong lúc demo |
 | Xác thực | Chưa có xác thực người dùng; chỉ phù hợp môi trường demo local |
 | Ngưỡng KPI | `team_proposed` là ngưỡng nhóm đề xuất; nếu có chuẩn nghiệp vụ chính thức được cung cấp thì cần rà soát lại |
 
-**Đồng bộ tài liệu CSDL:** `docs/SCHEMA.md` là tài liệu Database Schema chi tiết. Bản Schema cập nhật ngày 05/12 cần được đồng bộ lên `main` nếu repository còn đang giữ bản cũ ngày 19/11. Không thay đổi DDL chỉ vì cập nhật tài liệu; chỉ thay đổi SQL khi có diff được review và kiểm thử.
+Xem [tài liệu CSDL](SCHEMA.md) để đối chiếu cách tổng hợp, ngưỡng và thời điểm cập nhật. Đợt rà soát #42 ngày 23/12 dựa trên DDL tại `e6157bb`. Bản 05/12 được nhắc trong kế hoạch trước đây chưa được tìm thấy riêng trong lịch sử `main`.
 
 ## 13. Tổ chức tài liệu và rà soát chéo
 
@@ -649,7 +657,7 @@ PR #29 đã merge, giới hạn `GITHUB_TOKEN` bằng `permissions: contents: re
 
 ## 14. Trạng thái PR và Issue liên quan
 
-Trạng thái dưới đây được tổng hợp theo thông tin review cập nhật ngày 12/12/2026.
+Đối chiếu lịch sử `main` đến `e6157bb` ngày 23/12/2026.
 
 | PR/Issue | Nội dung | Trạng thái ghi nhận |
 |---|---|---|
@@ -657,17 +665,22 @@ Trạng thái dưới đây được tổng hợp theo thông tin review cập n
 | PR #26 | Giới hạn PostgreSQL localhost và xử lý 503 | Đã merge |
 | PR #28 | API `/rankings` | Đã merge |
 | PR #29 | Giới hạn quyền CI `contents: read` | Đã merge |
-| PR #30 | API `/exports` CSV | Đã merge; streaming còn là PR riêng chờ sau |
+| PR #30 | API `/exports` CSV | Đã merge, bổ sung streaming ở #43 |
 | PR #31 | Tài liệu dữ liệu mô phỏng/kế hoạch kiểm thử và code SIM-4G v1.1 | Đã merge vào `main` tại commit `9bb2897` |
 | PR #24 | Thay đổi phương pháp sinh SIM-4G v1.1 | Đã đóng; thay đổi code được đưa vào `main` thông qua PR #31, không ghi là merge độc lập |
 | PR #32 | Thiết kế giao diện Frontend | Đã merge; Issue #17 đã đóng |
 | PR #33 | Tài liệu thiết kế giải pháp tổng thể | Đang được rà soát; cập nhật theo góp ý của An và tóm tắt kết quả PR #34 |
 | PR #34 | Cập nhật phương pháp dữ liệu mô phỏng và kế hoạch/kết quả kiểm thử | Đã merge vào `main` ngày 12/12; CI 3/3 đạt |
-| PR #35 | Escape dữ liệu API trong HTML tooltip bản đồ | Đang mở; lint/build, kiểm tra thủ công và CI 2/2 đã đạt |
+| [#35](https://github.com/KatoPan625/n4-6-network-quality-map/pull/35) | Escape tooltip | Đã merge (`779db3f`) |
+| [#43](https://github.com/KatoPan625/n4-6-network-quality-map/pull/43) | Gửi CSV theo lô | Đã merge (`47ae59e`) |
+| [#44](https://github.com/KatoPan625/n4-6-network-quality-map/pull/44) | Kiểm tra nội dung phản hồi Bruno | Đã merge (`7a4d117`) |
+| [#49](https://github.com/KatoPan625/n4-6-network-quality-map/pull/49) | Docker cho Backend | Đã merge (`e46f245`) |
+| [#56](https://github.com/KatoPan625/n4-6-network-quality-map/pull/56) | Đo thêm xếp hạng và xuất CSV | Đã merge (`5baa819`) |
+| [#57](https://github.com/KatoPan625/n4-6-network-quality-map/pull/57) | Giới hạn mã vùng và gia cố kết nối CSDL | Đã merge (`e6157bb`) |
 | Issue #12 | Phân hóa dữ liệu mô phỏng | Đã đóng theo cập nhật của An |
 | Issue #17 | Thiết kế giao diện Frontend | Đã đóng sau PR #32 |
 | Issue #18 | Phương pháp dữ liệu mô phỏng và kế hoạch kiểm thử | PR #31 và PR #34 đã merge; Issue đã đóng ngày 12/12 |
-| Issue #27 | Tooltip bản đồ chưa escape dữ liệu HTML | Đã đóng ngày 12/12; bản sửa đang chờ merge trong PR #35 |
+| Issue #27 | Tooltip bản đồ chưa escape dữ liệu HTML | Đã đóng, bản sửa #35 đã merge |
 | Issue #19 | Tài liệu thiết kế giải pháp tuần 6 và quyết định kỹ thuật | Căn cứ tổng hợp tài liệu tuần 6; cập nhật trạng thái sau khi chốt DESIGN v1.0 |
 
 ## 15. Tài liệu tham chiếu và lịch sử phiên bản
@@ -695,3 +708,4 @@ Trạng thái dưới đây được tổng hợp theo thông tin review cập n
 |---|---|---|
 | 0.98 | 11/12/2026 | Bản tổng hợp thiết kế trước rà soát cuối |
 | 1.0 | 12/12/2026 | Chốt thiết kế tuần 6; chuyển tài liệu sang `docs/DESIGN.md`; cập nhật trạng thái PR/Issue, mô phỏng v1.1, kết quả test và các hạng mục còn PENDING |
+| 1.1 | 23/12/2026 | Cập nhật các PR đã merge đến #57, kết quả đối chiếu #42 và phạm vi kiểm thử |
