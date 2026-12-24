@@ -31,10 +31,9 @@ export default function App() {
   const [loadingGeoJson, setLoadingGeoJson] = useState(true)
   const [geoJsonError, setGeoJsonError] = useState(null)
 
-  const [kpiResponse, setKpiResponse] = useState(null)
-  const [loadingKpi, setLoadingKpi] = useState(true)
-  const [kpiError, setKpiError] = useState(null)
+  const [kpiResult, setKpiResult] = useState({ key: null, data: null, error: null })
 
+  const [initializing, setInitializing] = useState(true)
   const [initError, setInitError] = useState(null)
 
   // Vùng được chọn để xem biểu đồ chi tiết
@@ -43,6 +42,24 @@ export default function App() {
   // Trạng thái bảng xếp hạng vùng kém và vùng đang phóng tới trên bản đồ
   const [isRankingsOpen, setIsRankingsOpen] = useState(false)
   const [focusedRegion, setFocusedRegion] = useState(null)
+
+  // Chuẩn hóa định dạng `at`: ngày YYYY-MM-DD, giờ YYYY-MM-DDTHH:00
+  const cleanAt =
+    periodType === 'day'
+      ? at.substring(0, 10)
+      : at.length === 16
+        ? `${at.substring(0, 13)}:00`
+        : at
+
+  // Chỉ dùng phản hồi khớp bộ lọc đang chọn, để số cũ không hiện dưới tên KPI/nguồn/giờ mới
+  const requestKey =
+    selectedKpi && at && selectedSource
+      ? `${selectedKpi}|${cleanAt}|${level}|${periodType}|${selectedSource}`
+      : null
+  const isCurrentResult = requestKey !== null && kpiResult.key === requestKey
+  const kpiResponse = isCurrentResult ? kpiResult.data : null
+  const kpiError = isCurrentResult ? kpiResult.error : null
+  const loadingKpi = requestKey ? !isCurrentResult : initializing
 
   const isLoading = loadingGeoJson || loadingKpi
   const geoJsonData = geoJsonState.level === level ? geoJsonState.data : null
@@ -80,15 +97,15 @@ export default function App() {
             if (prevAt) return prevAt
             return getDefaultAtForSource(defaultSource, 'hour')
           })
-        } else {
-          setLoadingKpi(false)
         }
       })
       .catch((err) => {
         if (!isMounted) return
         console.error('Lỗi khởi tạo:', err)
         setInitError('Không thể kết nối đến Backend: ' + err.message)
-        setLoadingKpi(false)
+      })
+      .finally(() => {
+        if (isMounted) setInitializing(false)
       })
 
     return () => {
@@ -121,17 +138,9 @@ export default function App() {
 
   // 3. Tải giá trị KPI khi bộ lọc thay đổi
   useEffect(() => {
-    if (!selectedKpi || !at || !selectedSource) return
+    if (!requestKey) return
 
     let isMounted = true
-
-    // Chuẩn hóa định dạng `at`: ngày YYYY-MM-DD, giờ YYYY-MM-DDTHH:00
-    const cleanAt =
-      periodType === 'day'
-        ? at.substring(0, 10)
-        : at.length === 16
-          ? `${at.substring(0, 13)}:00`
-          : at
 
     fetchKpiValues({
       kpi: selectedKpi,
@@ -142,21 +151,22 @@ export default function App() {
     })
       .then((res) => {
         if (!isMounted) return
-        setKpiResponse(res)
-        setKpiError(null)
-        setLoadingKpi(false)
+        setKpiResult({ key: requestKey, data: res, error: null })
       })
       .catch((err) => {
         if (!isMounted) return
         console.error('Lỗi tải KPI values:', err)
-        setKpiError(`Lỗi tải số liệu KPI: ${err.message}`)
-        setLoadingKpi(false)
+        setKpiResult({
+          key: requestKey,
+          data: null,
+          error: `Lỗi tải số liệu KPI: ${err.message}`,
+        })
       })
 
     return () => {
       isMounted = false
     }
-  }, [selectedKpi, at, level, periodType, selectedSource])
+  }, [selectedKpi, cleanAt, level, periodType, selectedSource, requestKey])
 
   // Tạo map tra cứu nhanh region_code -> item
   const kpiItemsMap = useMemo(() => {
@@ -196,15 +206,13 @@ export default function App() {
     return latest
   }, [kpiResponse])
 
-  // Handlers cập nhật bộ lọc kèm trạng thái loading/lỗi và giới hạn thời gian
+  // Handlers cập nhật bộ lọc, trạng thái tải ranh giới và giới hạn thời gian
   const handleChangeLevel = (newLevel) => {
     if (newLevel === level) return
     setFocusedRegion(null)
     setLevel(newLevel)
     setLoadingGeoJson(true)
     setGeoJsonError(null)
-    setLoadingKpi(true)
-    setKpiError(null)
   }
 
   const handleToggleRankings = () => {
@@ -231,22 +239,12 @@ export default function App() {
       setLevel(targetLevel)
       setLoadingGeoJson(true)
       setGeoJsonError(null)
-      setLoadingKpi(true)
-      setKpiError(null)
     }
-  }
-
-  const handleSelectKpi = (newKpi) => {
-    setSelectedKpi(newKpi)
-    setLoadingKpi(true)
-    setKpiError(null)
   }
 
   const handleChangePeriodType = (newType) => {
     if (newType === periodType) return
     setPeriodType(newType)
-    setLoadingKpi(true)
-    setKpiError(null)
 
     if (!at) {
       setAt(getDefaultAtForSource(currentSourceMeta, newType))
@@ -263,16 +261,11 @@ export default function App() {
   }
 
   const handleChangeAt = (newAt) => {
-    const clampedAt = clampAtToBounds(newAt, timeBounds, periodType)
-    setAt(clampedAt)
-    setLoadingKpi(true)
-    setKpiError(null)
+    setAt(clampAtToBounds(newAt, timeBounds, periodType))
   }
 
   const handleChangeSource = (newSourceCode) => {
     setSelectedSource(newSourceCode)
-    setLoadingKpi(true)
-    setKpiError(null)
 
     const nextSourceMeta = sources.find((s) => s.source_code === newSourceCode)
     const nextBounds = getSourceTimeBounds(nextSourceMeta)
@@ -285,7 +278,7 @@ export default function App() {
   const handleDismissErrors = () => {
     setInitError(null)
     setGeoJsonError(null)
-    setKpiError(null)
+    setKpiResult((prev) => ({ ...prev, error: null }))
   }
 
   return (
@@ -294,7 +287,7 @@ export default function App() {
       <FilterBar
         kpis={kpis}
         selectedKpi={selectedKpi}
-        onSelectKpi={handleSelectKpi}
+        onSelectKpi={setSelectedKpi}
         level={level}
         onChangeLevel={handleChangeLevel}
         periodType={periodType}
