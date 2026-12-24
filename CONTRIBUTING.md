@@ -12,18 +12,22 @@
 2. Tạo nhánh theo đầu việc từ `main`, ví dụ `docs/12-khao-sat-kpi` hoặc `feat/25-bo-loc`. Không push thẳng `main`.
 3. Chỉ sửa phần thuộc đầu việc; tránh cùng sửa một tệp nếu chưa phối hợp.
 4. Mở pull request (PR), liên kết issue, mô tả thay đổi và cách kiểm tra.
-5. Nhờ một thành viên khác review; sửa góp ý rồi hợp nhất vào `main`.
+5. Gắn người review: Đạt mặc định, thêm người phụ trách phần bị đụng (Backend: An, Frontend: Đức, dữ liệu và kiểm thử: Vũ). PR của Đạt do An và người liên quan review.
+6. Sửa góp ý bằng commit mới, trả lời và đóng hết nhận xét. Đủ duyệt và CI xanh thì Đạt hoặc An squash-merge.
 
-Nhánh `main` được bảo vệ trên GitHub: mọi thay đổi đi qua PR và cần 1 người duyệt.
+Nhánh `main` được bảo vệ trên GitHub: mọi thay đổi đi qua PR và cần 1 người duyệt. Đẩy thêm commit thì phải duyệt lại. Sau khi merge, tạo nhánh mới từ `main` cho việc sau, không làm tiếp trên nhánh cũ.
 
 Khi đổi KPI, đơn vị, ngưỡng hay API, cập nhật `docs/SCHEMA.md` hoặc `backend/docs/api-contract.md` trong cùng PR.
 
 ## Kiểm tra trước khi mở PR
 
-- **Backend** (trong `backend/`, cần CSDL đang chạy và đã nạp dữ liệu thử): `uv run pytest`, `uv run ruff check .`, `uv run ruff format --check .`. Đổi API thì cập nhật `docs/api-contract.md` và chạy lại `scripts/export_openapi.py`.
+- **Backend** (trong `backend/`, cần CSDL đang chạy và đã nạp dữ liệu thử): `uv run pytest`, `uv run ruff check .`, `uv run ruff format --check .`. Đổi API thì cập nhật `docs/api-contract.md`, chạy lại `scripts/export_openapi.py` và bộ Bruno (xem [backend/README.md](backend/README.md)).
 - **Schema** (`db/`): chạy lại toàn bộ file SQL trên CSDL trống với `-v ON_ERROR_STOP=1`.
-- **Frontend, dữ liệu:** bổ sung lệnh kiểm tra khi có mã nguồn.
+- **Dữ liệu** (trong `backend/`): `uv run python scripts/qa_simulation.py` và `uv run python scripts/verify_aggregation.py`, mọi mục phải đạt.
+- **Frontend** (trong `frontend/`): `npm ci`, `npm run lint`, `npm run build`; mở thử bản đồ với Backend đang chạy.
 - Ghi tệp văn bản bằng UTF-8 không BOM (Bruno không đọc được BOM).
+
+CI trên GitHub chạy ruff, pytest, lint và build cho mỗi PR. Đối chiếu, QA dữ liệu và Bruno phải tự chạy trên máy.
 
 ## Khi nào được đánh dấu hoàn thành?
 

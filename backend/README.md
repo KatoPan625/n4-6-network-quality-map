@@ -31,6 +31,8 @@ API trong Docker chỉ chạy khi có `--profile demo`, nên `docker compose up 
 uv run pytest -q
 uv run python scripts/verify_aggregation.py   # đối chiếu /kpi-values, /compare, /regions/{code}/kpis với phép tính độc lập từ dữ liệu cell
 uv run ruff check .
+uv run ruff format --check .
+uv run python scripts/qa_simulation.py        # kiểm tra bộ dữ liệu SIM-4G-2026-10
 ```
 
 Bruno và đo baseline cần server đang chạy (`uv run uvicorn app.main:app` ở một terminal khác) và CSDL đã nạp `SIM-4G-2026-10`:
@@ -43,7 +45,7 @@ uv run python scripts/bench_api.py   # baseline thời gian phản hồi
 | Thư mục | Nội dung |
 |---|---|
 | `app/` | Mã FastAPI (`main.py`, cấu hình, kết nối CSDL) |
-| `../db/` | Schema (Docker nạp khi tạo CSDL lần đầu) và script refresh materialized view |
+| `../db/` | Schema (Docker nạp khi tạo CSDL lần đầu), ngưỡng và script refresh materialized view |
 | `scripts/` | Nạp ranh giới, sinh và nạp dữ liệu thử, công cụ đo |
 | `data/raw/` | GeoJSON ranh giới tải về (không commit) |
 | `docs/api-contract.md` | Hợp đồng API |
