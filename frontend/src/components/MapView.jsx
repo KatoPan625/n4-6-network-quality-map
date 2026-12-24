@@ -131,12 +131,14 @@ export default function MapView({
   useEffect(() => {
     const map = mapInstanceRef.current
     levelRef.current = level
-    if (!map || !geoJsonData) return
+    if (!map) return
 
+    // Gỡ lớp cũ trước: chưa có ranh giới đúng cấp thì không để lại lớp cấp trước còn bấm được
     if (geoJsonLayerRef.current) {
       map.removeLayer(geoJsonLayerRef.current)
       geoJsonLayerRef.current = null
     }
+    if (!geoJsonData) return
 
     const styleFeature = (feature) => {
       const code = feature.properties?.region_code
