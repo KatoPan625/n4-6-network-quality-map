@@ -117,3 +117,79 @@ export async function fetchRankings({
   }
   return res.json()
 }
+
+function parseErrorDetail(rawText, status, fallbackLabel) {
+  let detail = ''
+  try {
+    const errorData = JSON.parse(rawText)
+    if (typeof errorData?.detail === 'string') {
+      detail = errorData.detail
+    } else if (Array.isArray(errorData?.detail)) {
+      detail = errorData.detail.map((item) => item?.msg).filter(Boolean).join('; ')
+    } else if (errorData?.detail != null) {
+      detail = String(errorData.detail)
+    }
+  } catch {
+    detail = rawText
+  }
+  return detail || `${fallbackLabel} (${status})`
+}
+
+function parseFilenameFromContentDisposition(headerValue, fallbackName) {
+  if (!headerValue) return fallbackName
+  const utf8Match = headerValue.match(/filename\*=UTF-8''([^;]+)/i)
+  if (utf8Match?.[1]) {
+    try {
+      return decodeURIComponent(utf8Match[1].trim().replace(/^"|"$/g, ''))
+    } catch {
+      return utf8Match[1].trim().replace(/^"|"$/g, '')
+    }
+  }
+  const simpleMatch = headerValue.match(/filename="?([^";]+)"?/i)
+  if (simpleMatch?.[1]) {
+    return simpleMatch[1].trim()
+  }
+  return fallbackName
+}
+
+/**
+ * Tải CSV qua fetch -> res.blob() để giữ nguyên UTF-8 BOM từ server
+ * và kiểm tra res.ok trước khi lưu file.
+ */
+export async function exportKpiCsv({
+  kpi,
+  level = 'province',
+  periodType = 'day',
+  from,
+  to,
+  regions = [],
+  source,
+  signal,
+}) {
+  const params = new URLSearchParams({
+    kpi,
+    level,
+    period_type: periodType,
+    from,
+    to,
+  })
+  if (source) params.set('source', source)
+  for (const code of regions) {
+    params.append('region', code)
+  }
+
+  const res = await fetch(`${BASE_URL}/api/v1/exports?${params.toString()}`, { signal })
+  if (!res.ok) {
+    const rawText = await res.text()
+    throw new Error(parseErrorDetail(rawText, res.status, 'Lỗi xuất báo cáo CSV'))
+  }
+
+  const blob = await res.blob()
+  const fallbackName = `n46_${kpi}_${level}_${periodType}_${from}_${to}.csv`
+  const filename = parseFilenameFromContentDisposition(
+    res.headers.get('Content-Disposition'),
+    fallbackName
+  )
+
+  return { blob, filename }
+}
