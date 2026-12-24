@@ -107,20 +107,31 @@ export function formatKpiDisplay(item, kpiMeta) {
 }
 
 /**
- * Nhãn trạng thái hiển thị
+ * Nhãn trạng thái hiển thị (dùng cell-giờ khi xem theo ngày, cell khi xem theo giờ)
  */
-export function getStatusBadge(item) {
-  if (!item) return { label: 'Chưa có dữ liệu', color: '#6b7280' }
+export function getStatusBadge(item, periodType = 'hour') {
+  if (!item) return { label: 'Không có dữ liệu', color: '#6b7280' }
 
   if (item.reason === 'no_positive_traffic') {
     return { label: 'Không có lưu lượng', color: COLORS.noTraffic }
   }
 
-  if (item.status === 'missing' || item.value === null) {
-    return { label: 'Mất tín hiệu / Thiếu dữ liệu', color: COLORS.missing }
+  if (item.status === 'missing' || item.value === null || item.value === undefined) {
+    return { label: 'Không có dữ liệu', color: COLORS.missing }
   }
 
   if (item.status === 'partial') {
+    const isDay =
+      periodType === 'day' &&
+      (item.cell_hours_reported !== undefined || item.cell_hours_expected !== undefined)
+    if (isDay) {
+      const reported = item.cell_hours_reported ?? '?'
+      const total = item.cell_hours_expected ?? '?'
+      return {
+        label: `Dữ liệu một phần (${reported}/${total} cell-giờ)`,
+        color: COLORS.partialBorder,
+      }
+    }
     const reported = item.cells_reported ?? item.cell_hours_reported ?? '?'
     const total = item.cells_total ?? item.cell_hours_expected ?? '?'
     return {
@@ -130,6 +141,71 @@ export function getStatusBadge(item) {
   }
 
   return { label: 'Đầy đủ (OK)', color: COLORS.good }
+}
+
+/**
+ * Chuỗi mô tả nguồn dữ liệu theo trường data_nature từ API
+ */
+export function getDataNatureLabel(sourceMeta) {
+  const nature = sourceMeta?.data_nature
+  if (nature === 'simulated') {
+    return 'Dữ liệu mô phỏng, không đại diện cho nhà mạng nào'
+  }
+  if (nature === 'real' || nature === 'measured') {
+    return 'Dữ liệu đo thực tế'
+  }
+  return nature ? `Nguồn: ${nature}` : 'Chưa rõ loại dữ liệu'
+}
+
+/**
+ * Mô tả quy tắc tổng hợp đọc động từ trường aggregation_rule của /api/v1/kpis
+ */
+export function getAggregationRuleLabel(kpiMeta) {
+  const rule = kpiMeta?.aggregation_rule
+  if (!rule) return 'Chưa có thông tin quy tắc tổng hợp'
+  if (rule === 'traffic_weighted') {
+    return 'Trung bình có trọng số theo lưu lượng (Σ(KPI × traffic) / Σ traffic)'
+  }
+  if (rule === 'sum') {
+    return 'Cộng tổng giá trị các cell trong vùng (SUM)'
+  }
+  return rule
+}
+
+/**
+ * Định dạng mốc updated_at theo giờ Việt Nam (Asia/Ho_Chi_Minh)
+ */
+export function formatUpdatedAt(updatedAt) {
+  if (!updatedAt) return 'Chưa có mốc cập nhật'
+  const ms = Date.parse(updatedAt)
+  if (Number.isNaN(ms)) return String(updatedAt)
+  return new Date(ms).toLocaleString('vi-VN', {
+    timeZone: 'Asia/Ho_Chi_Minh',
+    dateStyle: 'medium',
+    timeStyle: 'medium',
+  })
+}
+
+/**
+ * Lấy mốc updated_at lớn nhất (mới nhất) khác null từ mảng items/series
+ */
+export function getLatestUpdatedAt(items) {
+  if (!Array.isArray(items) || items.length === 0) return null
+  let latest = null
+  let latestMs = -Infinity
+  for (const item of items) {
+    if (!item?.updated_at) continue
+    const ms = Date.parse(item.updated_at)
+    if (!Number.isNaN(ms)) {
+      if (ms > latestMs) {
+        latestMs = ms
+        latest = item.updated_at
+      }
+    } else if (latest === null || item.updated_at > latest) {
+      latest = item.updated_at
+    }
+  }
+  return latest
 }
 
 /**

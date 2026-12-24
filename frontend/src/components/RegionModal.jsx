@@ -1,14 +1,41 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import Chart from 'chart.js/auto'
 import { fetchRegionKpis } from '../api/client'
-import { isQualityKpi } from '../utils/colorScale'
+import {
+  COLORS,
+  formatKpiDisplay,
+  formatUpdatedAt,
+  getAggregationRuleLabel,
+  getDataNatureLabel,
+  getLatestUpdatedAt,
+  getQualityLevelName,
+  getStatusBadge,
+  isQualityKpi,
+} from '../utils/colorScale'
+
+function formatAtDisplay(atStr, periodType) {
+  if (!atStr) return 'N/A'
+  if (periodType === 'day') return atStr.slice(0, 10)
+  if (atStr.length >= 16) return `${atStr.slice(0, 10)} ${atStr.slice(11, 16)}`
+  return atStr
+}
+
+function getQualityBadgeColor(qualityLevel) {
+  if (qualityLevel === 'good') return COLORS.good
+  if (qualityLevel === 'medium') return COLORS.medium
+  if (qualityLevel === 'poor') return COLORS.poor
+  return COLORS.unclassified
+}
 
 export default function RegionModal({
   region,
   kpiList,
   currentKpi,
   currentPeriodType,
+  currentAt,
+  currentAtItem,
   currentSource,
+  sourceMeta,
   onClose,
 }) {
   const [selectedKpi, setSelectedKpi] = useState(currentKpi)
@@ -26,9 +53,60 @@ export default function RegionModal({
   const loading = Boolean(requestKey) && fetchResult.key !== requestKey
   const error = fetchResult.key === requestKey ? fetchResult.error : null
   const chartData = fetchResult.key === requestKey ? fetchResult.data : null
-  const displaySourceCode = sourceCode || chartData?.source?.source_code || 'Nguồn mặc định'
 
-  const currentKpiObj = kpiList.find((k) => k.kpi_code === selectedKpi)
+  const activeSource = chartData?.source || sourceMeta
+  const displaySourceCode = sourceCode || activeSource?.source_code || 'Nguồn mặc định'
+
+  const currentKpiObj = useMemo(
+    () => kpiList.find((k) => k.kpi_code === selectedKpi),
+    [kpiList, selectedKpi]
+  )
+
+  const kpiSeriesObj = useMemo(() => {
+    if (!chartData?.kpis?.length) return null
+    return chartData.kpis.find((k) => k.kpi_code === selectedKpi) || chartData.kpis[0]
+  }, [chartData, selectedKpi])
+
+  const series = useMemo(() => kpiSeriesObj?.series || [], [kpiSeriesObj])
+  const allNullSeries =
+    !loading &&
+    !error &&
+    series.length > 0 &&
+    series.every((s) => s.value === null || s.value === undefined)
+  const noTrafficOnly =
+    allNullSeries && series.every((s) => s.reason === 'no_positive_traffic')
+
+  // Xác định điểm tại mốc đang chọn (ưu tiên tìm trong series theo cùng chu kỳ & KPI)
+  const normalizedTargetAt = useMemo(() => {
+    if (!currentAt) return ''
+    return periodType === 'day' ? currentAt.slice(0, 10) : currentAt.slice(0, 13)
+  }, [currentAt, periodType])
+
+  const activePoint = useMemo(() => {
+    if (series.length > 0 && normalizedTargetAt) {
+      const matched = series.find((s) => {
+        if (!s?.at) return false
+        return periodType === 'day'
+          ? s.at.slice(0, 10) === normalizedTargetAt
+          : s.at.slice(0, 13) === normalizedTargetAt
+      })
+      if (matched) return matched
+    }
+    if (selectedKpi === currentKpi && periodType === currentPeriodType && currentAtItem) {
+      return currentAtItem
+    }
+    return null
+  }, [series, normalizedTargetAt, periodType, selectedKpi, currentKpi, currentPeriodType, currentAtItem])
+
+  const latestUpdatedAt = useMemo(() => {
+    return activePoint?.updated_at || getLatestUpdatedAt(series)
+  }, [activePoint, series])
+
+  const activeKpiMeta = useMemo(() => {
+    if (currentKpiObj) return currentKpiObj
+    if (kpiSeriesObj) return { ...kpiSeriesObj }
+    return null
+  }, [currentKpiObj, kpiSeriesObj])
 
   // Tải dữ liệu chuỗi thời gian khi đổi region, KPI hoặc periodType
   useEffect(() => {
@@ -58,17 +136,18 @@ export default function RegionModal({
 
   // Vẽ biểu đồ Chart.js khi chartData thay đổi
   useEffect(() => {
-    if (!canvasRef.current || !chartData || loading) return
+    if (!canvasRef.current || !chartData || loading || !kpiSeriesObj || allNullSeries || series.length === 0) {
+      if (chartInstanceRef.current) {
+        chartInstanceRef.current.destroy()
+        chartInstanceRef.current = null
+      }
+      return
+    }
 
-    // Hủy instance cũ nếu đã tồn tại
     if (chartInstanceRef.current) {
       chartInstanceRef.current.destroy()
     }
 
-    const kpiSeriesObj = chartData.kpis?.find((k) => k.kpi_code === selectedKpi) || chartData.kpis?.[0]
-    if (!kpiSeriesObj) return
-
-    const series = kpiSeriesObj.series || []
     const labels = series.map((s) => {
       // Cắt trực tiếp chuỗi ISO (YYYY-MM-DDTHH:mm...) để tránh lệch múi giờ trình duyệt
       if (periodType === 'hour' && typeof s.at === 'string' && s.at.length >= 16) {
@@ -80,7 +159,7 @@ export default function RegionModal({
       return s.at
     })
 
-    const values = series.map((s) => (s.value !== null ? s.value : null))
+    const values = series.map((s) => (s.value !== null && s.value !== undefined ? s.value : null))
     const shouldBeginAtZero =
       !isQualityKpi(currentKpiObj) || currentKpiObj?.higher_is_better === false
 
@@ -99,7 +178,7 @@ export default function RegionModal({
             tension: 0.25,
             pointRadius: series.length > 100 ? 0 : series.length > 30 ? 2 : 4,
             pointHoverRadius: 6,
-            spanGaps: false, // Ngắt quãng nếu value là null (missing)
+            spanGaps: false, // Ngắt quãng nếu value là null (missing / no_positive_traffic)
           },
         ],
       },
@@ -120,12 +199,19 @@ export default function RegionModal({
               label: (context) => {
                 const val = context.parsed.y
                 const rawItem = series[context.dataIndex]
-                if (val === null || val === undefined) {
-                  return `Giá trị: Không có dữ liệu (status: ${rawItem?.status || 'missing'})`
+                if (rawItem?.reason === 'no_positive_traffic') {
+                  return 'Giá trị: Không có lưu lượng (traffic = 0)'
+                }
+                if (val === null || val === undefined || rawItem?.status === 'missing') {
+                  return 'Giá trị: Không có dữ liệu'
                 }
                 let text = `Giá trị: ${val.toFixed(2)} ${kpiSeriesObj.unit}`
                 if (rawItem?.status === 'partial') {
-                  text += ` (Một phần: ${rawItem.cells_reported}/${rawItem.cells_total} cell)`
+                  if (periodType === 'day') {
+                    text += ` (Một phần: ${rawItem.cell_hours_reported ?? '?'}/${rawItem.cell_hours_expected ?? '?'} cell-giờ)`
+                  } else {
+                    text += ` (Một phần: ${rawItem.cells_reported ?? '?'}/${rawItem.cells_total ?? '?'} cell)`
+                  }
                 }
                 return text
               },
@@ -156,9 +242,16 @@ export default function RegionModal({
     return () => {
       if (chartInstanceRef.current) {
         chartInstanceRef.current.destroy()
+        chartInstanceRef.current = null
       }
     }
-  }, [chartData, selectedKpi, periodType, loading, currentKpiObj])
+  }, [chartData, kpiSeriesObj, series, periodType, loading, currentKpiObj, allNullSeries])
+
+  const activeBadge = getStatusBadge(activePoint, periodType)
+  const activeQualityLabel =
+    activePoint && activePoint.value !== null && activePoint.value !== undefined && isQualityKpi(activeKpiMeta)
+      ? getQualityLevelName(activePoint, activeKpiMeta)
+      : null
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
@@ -173,16 +266,47 @@ export default function RegionModal({
               {region?.properties?.parent_code && ` (Trực thuộc: ${region.properties.parent_code})`}
             </div>
           </div>
-          <button className="close-btn" onClick={onClose}>
+          <button className="close-btn" onClick={onClose} aria-label="Đóng cửa sổ chi tiết">
             ✕
           </button>
+        </div>
+
+        {/* Tóm tắt 4 thông tin nghiệm thu tại mốc đang chọn */}
+        <div className="modal-summary-strip">
+          <div className="summary-item">
+            <span className="summary-label">Mốc đang chọn:</span>
+            <strong className="summary-value">{formatAtDisplay(currentAt, periodType)}</strong>
+          </div>
+          <div className="summary-item">
+            <span className="summary-label">Giá trị:</span>
+            <strong className="summary-value">{formatKpiDisplay(activePoint, activeKpiMeta)}</strong>
+            {activeQualityLabel && (
+              <span
+                className="ranking-quality-badge"
+                style={{ backgroundColor: getQualityBadgeColor(activePoint?.quality_level) }}
+              >
+                {activeQualityLabel}
+              </span>
+            )}
+          </div>
+          <div className="summary-item">
+            <span className="summary-label">Trạng thái:</span>
+            <span className="summary-status" style={{ color: activeBadge.color }}>
+              ● {activeBadge.label}
+            </span>
+          </div>
+          <div className="summary-item">
+            <span className="summary-label">Cập nhật:</span>
+            <span className="summary-value">{formatUpdatedAt(latestUpdatedAt)}</span>
+          </div>
         </div>
 
         {/* Bộ lọc trong modal */}
         <div className="modal-controls">
           <div className="control-group">
-            <label>Chọn KPI:</label>
+            <label htmlFor="modal-kpi-select">Chọn KPI:</label>
             <select
+              id="modal-kpi-select"
               value={selectedKpi}
               onChange={(e) => setSelectedKpi(e.target.value)}
               className="select-input"
@@ -199,12 +323,14 @@ export default function RegionModal({
             <label>Chu kỳ:</label>
             <div className="segmented-control">
               <button
+                type="button"
                 className={`seg-btn ${periodType === 'hour' ? 'active' : ''}`}
                 onClick={() => setPeriodType('hour')}
               >
                 Theo Giờ
               </button>
               <button
+                type="button"
                 className={`seg-btn ${periodType === 'day' ? 'active' : ''}`}
                 onClick={() => setPeriodType('day')}
               >
@@ -212,22 +338,80 @@ export default function RegionModal({
               </button>
             </div>
           </div>
+
+          <div className="control-group modal-unit-pill">
+            <span>Đơn vị:</span>
+            <span className="badge badge-unit">{activeKpiMeta?.unit || 'N/A'}</span>
+          </div>
         </div>
+
+        {/* Cách tính & chú giải ngưỡng đọc động từ API /api/v1/kpis */}
+        <details key={selectedKpi} className="modal-calc-details">
+          <summary className="modal-calc-summary">
+            Cách tính, quy tắc tổng hợp &amp; chú giải ngưỡng
+          </summary>
+          <div className="modal-calc-content">
+            <div>
+              <strong>Tổng hợp vùng:</strong> {getAggregationRuleLabel(activeKpiMeta)}
+            </div>
+            {activeKpiMeta?.calculation_method && (
+              <div>
+                <strong>Công thức:</strong> {activeKpiMeta.calculation_method}
+              </div>
+            )}
+            {activeKpiMeta?.reference_name && (
+              <div>
+                <strong>Tham chiếu:</strong> {activeKpiMeta.reference_name}
+              </div>
+            )}
+            <div>
+              <strong>Chú giải:</strong>{' '}
+              {isQualityKpi(activeKpiMeta)
+                ? 'Phân loại Tốt / Trung bình / Kém theo ngưỡng đề xuất của nhóm (team_proposed). '
+                : 'Chỉ số định lượng, không phân loại Tốt / Trung bình / Kém. '}
+              Đường biểu đồ tự ngắt quãng tại điểm không có dữ liệu hoặc lưu lượng bằng 0 (không quy đổi về 0).
+            </div>
+          </div>
+        </details>
 
         {/* Khu vực vẽ đồ thị */}
         <div className="modal-body">
           {loading && <div className="chart-loading">Đang tải chuỗi dữ liệu thời gian...</div>}
           {error && <div className="chart-error">Lỗi: {error}</div>}
-          <div className="chart-container" style={{ display: loading || error ? 'none' : 'block' }}>
+          {!loading && !error && series.length === 0 && (
+            <div className="chart-empty">
+              Không có dữ liệu chuỗi thời gian cho vùng này trong khoảng của nguồn.
+            </div>
+          )}
+          {!loading && !error && allNullSeries && (
+            <div className="chart-empty">
+              <strong>
+                {noTrafficOnly
+                  ? 'Không có lưu lượng (traffic = 0) trong toàn bộ khoảng thời gian'
+                  : 'Không có dữ liệu trong toàn bộ khoảng thời gian'}
+              </strong>
+              <span>
+                {noTrafficOnly
+                  ? 'Không thể tính trung bình có trọng số khi lưu lượng bằng 0 (không quy đổi thành 0).'
+                  : 'Mọi mốc thời gian đều thiếu giá trị (giữ nguyên trống, không quy đổi thành 0).'}
+              </span>
+            </div>
+          )}
+          <div
+            className="chart-container"
+            style={{
+              display: loading || error || series.length === 0 || allNullSeries ? 'none' : 'block',
+            }}
+          >
             <canvas ref={canvasRef}></canvas>
           </div>
         </div>
 
         <div className="modal-footer">
           <div className="modal-info">
-            * Nguồn dữ liệu: <strong>{displaySourceCode}</strong> (Dữ liệu mô phỏng di động 4G)
+            * Nguồn dữ liệu: <strong>{displaySourceCode}</strong> — {getDataNatureLabel(activeSource)}
           </div>
-          <button className="btn-secondary" onClick={onClose}>
+          <button type="button" className="btn-secondary" onClick={onClose}>
             Đóng
           </button>
         </div>

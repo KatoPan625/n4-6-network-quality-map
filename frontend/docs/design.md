@@ -22,16 +22,17 @@
   - Không lưu, không hiển thị tọa độ trạm/cell hay dữ liệu thuê bao; chỉ hiển thị số liệu tổng hợp cấp tỉnh/phường.
   - Ranh giới hành chính sử dụng bản trích xuất `myleo198/sapnhap-bando-vn` từ `sapnhap.bando.com.vn` (Bộ NN&MT), giấy phép `CC BY-NC 4.0`, ghi attribution bắt buộc trên bản đồ.
 
-### 1.2. Phạm vi chức năng (`FR-02` đến `FR-07`)
+### 1.2. Phạm vi chức năng (`FR-02` đến `FR-06` và phần bổ sung theo #19)
 
 | Mã yêu cầu | Chức năng | API sử dụng | Trạng thái & phạm vi thiết kế |
 | --- | --- | --- | --- |
 | `FR-02` | Bản đồ chất lượng mạng 34 tỉnh & 168 phường TP.HCM (kèm drill-down TP.HCM) | `GET /api/v1/regions`, `GET /api/v1/kpi-values` | **Đã có (PR #10)** — Kế thừa `MapView.jsx`, giữ nguyên zoom khi đổi lọc |
-| `FR-03` | Bộ lọc KPI, Giờ/Ngày, mốc thời gian giới hạn theo nguồn, nguồn mặc định & Chú giải | `GET /api/v1/kpis`, `GET /api/v1/sources` | **Đã có (PR #10, PR #16)** — Thiết kế bổ sung nút Xếp hạng, So sánh, Xuất CSV & công thức tính |
-| `FR-04` | Màn chi tiết vùng & biểu đồ chuỗi thời gian | `GET /api/v1/regions/{code}/kpis` | **Đã có (PR #10)** — Mở rộng hiển thị tóm tắt trạng thái mốc hiện tại & nút chuyển sang So sánh |
-| `FR-05` | So sánh hai mốc thời gian (A vs B) | `GET /api/v1/compare` | **Thiết kế mới** — Bảng đối chiếu `value_a`, `value_b`, `delta`, biểu đồ cột nhóm và nút Xuất CSV |
-| `FR-06` | Danh sách xếp hạng vùng chất lượng kém | `GET /api/v1/rankings` | **Thiết kế mới (Issue #19, PR #28)** — Áp dụng cho 3 KPI chất lượng, khoảng ngày tối đa 31 ngày |
-| `FR-07` | Xuất báo cáo CSV theo khu vực, KPI và khoảng thời gian | `GET /api/v1/exports` | **Thiết kế mới (Issue #19, PR #30)** — UTF-8 có BOM, tối đa 31 ngày, ô thiếu để trống |
+| `FR-03` | Bộ lọc KPI, Giờ/Ngày, mốc thời gian giới hạn theo nguồn, nguồn mặc định | `GET /api/v1/kpis`, `GET /api/v1/sources` | **Đã có (PR #10, PR #16)** |
+| `FR-04` | Chú giải (`Legend`) và hiển thị dữ liệu thiếu / không có lưu lượng / một phần cell | `GET /api/v1/kpis`, `GET /api/v1/kpi-values` | **Đã có & hoàn thiện (#41)** — Đủ 4 thông tin nghiệm thu, tách `cell`/`cell-giờ` |
+| `FR-05` | Màn chi tiết vùng & biểu đồ chuỗi thời gian | `GET /api/v1/regions/{code}/kpis` | **Đã có & hoàn thiện (#41)** — Mốc đang chọn, `updated_at`, cách tính động, trạng thái toàn `null` |
+| `FR-06` | So sánh hai mốc thời gian (A vs B) | `GET /api/v1/compare` | **Thiết kế mới (#50)** — Bảng đối chiếu `value_a`, `value_b`, `delta`, `reason_a`/`reason_b`, biểu đồ cột nhóm |
+| Bổ sung (#19) | Danh sách xếp hạng vùng chất lượng kém | `GET /api/v1/rankings` | **Đã có (An — #51 / PR #58)** — Áp dụng cho 3 KPI chất lượng, khoảng ngày tối đa 31 ngày |
+| Bổ sung (#19) | Xuất báo cáo CSV theo khu vực, KPI và khoảng thời gian | `GET /api/v1/exports` | **Thiết kế mới (#46)** — UTF-8 có BOM, tối đa 31 ngày, ô thiếu để trống |
 
 ### 1.3. Ngoài phạm vi bản 1 (Không triển khai theo Issue #19)
 - **Không làm xuất báo cáo PDF:** Bản 1 chỉ hỗ trợ xuất CSV qua `GET /api/v1/exports`.

@@ -5,7 +5,7 @@ import Legend from './components/Legend'
 import RegionModal from './components/RegionModal'
 import RankingsPanel from './components/RankingsPanel'
 import { fetchKpis, fetchSources, fetchRegions, fetchKpiValues } from './api/client'
-import { isQualityKpi } from './utils/colorScale'
+import { getLatestUpdatedAt, isQualityKpi } from './utils/colorScale'
 import {
   getSourceTimeBounds,
   getDefaultAtForSource,
@@ -186,24 +186,7 @@ export default function App() {
 
   // Duyệt toàn bộ danh sách items để lấy mốc updated_at mới nhất khác null
   const latestUpdatedAt = useMemo(() => {
-    const items = kpiResponse?.items
-    if (!items?.length) return null
-
-    let latest = null
-    let latestMs = -Infinity
-    for (const item of items) {
-      if (!item?.updated_at) continue
-      const ms = Date.parse(item.updated_at)
-      if (!Number.isNaN(ms)) {
-        if (ms > latestMs) {
-          latestMs = ms
-          latest = item.updated_at
-        }
-      } else if (latest === null || item.updated_at > latest) {
-        latest = item.updated_at
-      }
-    }
-    return latest
+    return getLatestUpdatedAt(kpiResponse?.items)
   }, [kpiResponse])
 
   // Handlers cập nhật bộ lọc, trạng thái tải ranh giới và giới hạn thời gian
@@ -325,6 +308,7 @@ export default function App() {
           kpiItemsMap={kpiItemsMap}
           kpiMeta={currentKpiMeta}
           level={level}
+          periodType={periodType}
           focusedRegion={focusedRegion}
           onSelectRegion={setSelectedRegion}
           onDrillDownWard={() => handleChangeLevel('ward')}
@@ -362,7 +346,14 @@ export default function App() {
           kpiList={kpis}
           currentKpi={selectedKpi}
           currentPeriodType={periodType}
+          currentAt={cleanAt}
+          currentAtItem={
+            selectedRegion.properties?.region_level === level
+              ? kpiItemsMap[selectedRegion.properties?.region_code]
+              : null
+          }
           currentSource={selectedSource}
+          sourceMeta={currentSourceMeta}
           onClose={() => setSelectedRegion(null)}
         />
       )}
