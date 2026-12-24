@@ -1,7 +1,6 @@
 # N4.6 — Bản đồ số hiển thị chất lượng mạng theo khu vực
 
-Dự án học kỳ doanh nghiệp UTH – VNPT NET. Nhóm xây dựng bản đồ web hiển thị KPI chất lượng **mạng di động 4G**, tính ở cấp cell rồi tổng hợp lên tỉnh/thành và phường/xã, theo giờ và theo ngày. Người dùng là nhân viên kỹ thuật giám sát hệ thống. Bản đồ hỗ trợ lọc, xem chi tiết, so sánh và xuất báo cáo.
-
+Dự án học kỳ doanh nghiệp UTH – VNPT NET. Nhóm xây dựng bản đồ web hiển thị KPI chất lượng **mạng di động 4G**, tính ở cấp cell rồi tổng hợp lên tỉnh/thành và phường/xã, theo giờ và theo ngày. Người dùng là nhân viên kỹ thuật giám sát hệ thống. Bản đồ hỗ trợ lọc, xem chi tiết và xếp hạng vùng chất lượng kém. API đã có so sánh hai mốc thời gian và xuất CSV; màn hình cho hai chức năng này đang làm.
 
 ## Phạm vi đã chốt
 
@@ -18,34 +17,24 @@ Dự án học kỳ doanh nghiệp UTH – VNPT NET. Nhóm xây dựng bản đ�
 
 ## Chạy toàn hệ thống trên máy
 
-Cần: Docker Desktop (đang chạy), [uv](https://docs.astral.sh/uv/), Node.js 20+. Lệnh dưới đây cho PowerShell.
+Cần: Docker Desktop (đang chạy), [uv](https://docs.astral.sh/uv/), Node.js 20.19+ hoặc 22.12+. Lệnh dưới đây cho PowerShell.
 
-**1. CSDL và dữ liệu** (lần đầu khoảng 5 phút; tải ranh giới khoảng 170 MB):
+**1. CSDL, dữ liệu và Backend** (lần đầu khoảng 5 phút; tải ranh giới khoảng 180 MB):
 
 ```powershell
 cd backend
 copy .env.example .env          # đổi DB_PASSWORD
-docker compose up -d --wait     # PostgreSQL 17 + PostGIS 3.5, tự chạy schema
-docker cp ..\db n46-postgis:/tmp/
-docker exec n46-postgis psql -q -U n46 -d n46 -v ON_ERROR_STOP=1 -1 -f /tmp/db/N4.6_KPI_Thresholds.sql
-uv sync
-uv run python scripts/load_regions.py          # 34 tỉnh + 168 phường
-uv run python scripts/load_sample.py           # dữ liệu thử BE-SAMPLE (dùng cho pytest)
-uv run python scripts/generate_simulation.py   # dữ liệu demo SIM-4G-2026-10, 1–2 phút
-uv run python scripts/qa_simulation.py         # kiểm tra dữ liệu, mong đợi đạt hết
+powershell -ExecutionPolicy RemoteSigned -File scripts\setup_demo.ps1
 ```
 
-**2. Backend** (cửa sổ 1, trong `backend/`):
-
-```powershell
-uv run uvicorn app.main:app
-```
+Script dựng CSDL, nạp ngưỡng, ranh giới và dữ liệu mô phỏng `SIM-4G-2026-10`, rồi chạy API trong Docker ở cổng 8000. Chạy lại nhiều lần được. Muốn chạy từng bước, chạy API ngoài Docker hoặc nạp dữ liệu cho pytest: xem [backend/README.md](backend/README.md).
 
 Kiểm tra: http://localhost:8000/health/db trả `"status": "ok"`; tài liệu API ở http://localhost:8000/docs.
 
-**3. Frontend** (cửa sổ 2, trong `frontend/`):
+**2. Frontend:**
 
 ```powershell
+cd ..\frontend
 npm ci
 npm run dev
 ```
@@ -56,7 +45,7 @@ Mở http://localhost:5173. Bản đồ lấy dữ liệu qua proxy `/api` sang 
 
 **Lỗi thường gặp**
 - `docker compose` báo lỗi kết nối: Docker Desktop chưa chạy.
-- Cổng 8000 bị chiếm: còn uvicorn cũ đang chạy, tắt nó trước.
+- Cổng 8000 bị chiếm: còn uvicorn hoặc container `n46-api` đang chạy. Dừng container bằng `docker compose --profile demo stop api` trong `backend/`.
 - Chạy lại `load_regions.py` thì khởi động lại Backend (ranh giới được giữ trong bộ nhớ).
 
 Kiểm thử Backend (pytest, Bruno, đo thời gian phản hồi): [backend/README.md](backend/README.md).
@@ -75,10 +64,12 @@ Kiểm thử Backend (pytest, Bruno, đo thời gian phản hồi): [backend/REA
 | Thư mục | Nội dung |
 | --- | --- |
 | `backend/` | FastAPI + PostgreSQL 17/PostGIS 3.5.2. Hướng dẫn chạy: [backend/README.md](backend/README.md); hợp đồng API: [backend/docs/api-contract.md](backend/docs/api-contract.md) |
-| `db/` | SQL schema chính thức và script refresh materialized view |
-| `docs/` | Thiết kế CSDL ([SCHEMA.md](docs/SCHEMA.md)) và mẫu báo cáo dùng chung |
-| `frontend/` | Bản đồ web tương tác: hiển thị KPI theo tỉnh/phường, bộ lọc, chú giải, màn hình chi tiết và so sánh |
+| `db/` | SQL schema chính thức, ngưỡng chất lượng và script refresh materialized view |
+| `docs/` | [Thiết kế giải pháp](docs/DESIGN.md), [thiết kế CSDL](docs/SCHEMA.md), [kịch bản ca giám sát](docs/KICH_BAN_GIAM_SAT.md), mẫu báo cáo dùng chung |
+| `frontend/` | Bản đồ web tương tác: hiển thị KPI theo tỉnh/phường, bộ lọc, chú giải, màn hình chi tiết, bảng xếp hạng. Hướng dẫn: [frontend/README.md](frontend/README.md) |
 | `backend/scripts/` | Nạp ranh giới, sinh dữ liệu mô phỏng `SIM-4G-2026-10` (`generate_simulation.py`) và kiểm tra dữ liệu (`qa_simulation.py`) |
+
+Quy trình nhận việc, mở PR và kiểm tra: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Bảo mật dữ liệu
 
