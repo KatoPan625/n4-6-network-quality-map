@@ -4,7 +4,7 @@ Giao diện bản đồ web tương tác (React + Vite + Leaflet + Chart.js) hi�
 
 ## Yêu cầu
 
-- Node.js 18+ (hoặc 20+) và npm
+- Node.js 20.19+ hoặc 22.12+ (theo yêu cầu của Vite 8) và npm
 - Backend FastAPI chạy tại `http://localhost:8000` (xem hướng dẫn ở `../backend/README.md`)
 
 ## Cài đặt & Chạy local

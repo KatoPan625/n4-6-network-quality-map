@@ -17,7 +17,7 @@ Dự án học kỳ doanh nghiệp UTH – VNPT NET. Nhóm xây dựng bản đ�
 
 ## Chạy toàn hệ thống trên máy
 
-Cần: Docker Desktop (đang chạy), [uv](https://docs.astral.sh/uv/), Node.js 20+. Lệnh dưới đây cho PowerShell.
+Cần: Docker Desktop (đang chạy), [uv](https://docs.astral.sh/uv/), Node.js 20.19+ hoặc 22.12+. Lệnh dưới đây cho PowerShell.
 
 **1. CSDL, dữ liệu và Backend** (lần đầu khoảng 5 phút; tải ranh giới khoảng 180 MB):
 
