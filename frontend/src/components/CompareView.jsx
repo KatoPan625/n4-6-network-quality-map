@@ -203,7 +203,11 @@ export default function CompareView({
   const chartItems = useMemo(() => {
     if (items.length <= 15) return items
     return [...items]
-      .sort((x, y) => Math.abs(y.delta ?? -1) - Math.abs(x.delta ?? -1))
+      .sort((x, y) => {
+        const ax = x.delta === null || x.delta === undefined ? -1 : Math.abs(x.delta)
+        const ay = y.delta === null || y.delta === undefined ? -1 : Math.abs(y.delta)
+        return ay - ax
+      })
       .slice(0, 15)
   }, [items])
 
