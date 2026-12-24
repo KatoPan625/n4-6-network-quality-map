@@ -21,6 +21,8 @@ export default function FilterBar({
   onToggleRankings,
   isExportOpen,
   onToggleExport,
+  isCompareOpen,
+  onOpenCompare,
 }) {
   const prevAt = at ? stepAtValue(at, periodType, -1) : ''
   const nextAt = at ? stepAtValue(at, periodType, 1) : ''
@@ -181,6 +183,19 @@ export default function FilterBar({
             }
           >
             Xếp hạng kém
+          </button>
+        </div>
+
+        {/* Mở màn so sánh hai mốc thời gian */}
+        <div className="filter-item">
+          <button
+            type="button"
+            className={`toolbar-action-btn ${isCompareOpen ? 'active' : ''}`}
+            onClick={onOpenCompare}
+            aria-expanded={Boolean(isCompareOpen)}
+            title="So sánh giá trị KPI giữa hai mốc thời gian (A vs B)"
+          >
+            So sánh
           </button>
         </div>
 
