@@ -169,6 +169,8 @@ export default function App() {
 
     return () => {
       isMounted = false
+      // Xóa kết quả cũ để quay lại bộ lọc trước không hiện lại lỗi cũ trong lúc tải
+      setKpiResult({ key: null, data: null, error: null })
     }
   }, [selectedKpi, cleanAt, level, periodType, selectedSource, requestKey])
 
@@ -347,6 +349,7 @@ export default function App() {
             initialPeriodType={periodType}
             sourceMeta={currentSourceMeta}
             selectedSource={selectedSource}
+            isModalOpen={Boolean(selectedRegion || compareConfig)}
             onClose={() => setIsExportOpen(false)}
           />
         )}
@@ -359,7 +362,7 @@ export default function App() {
             selectedSource={selectedSource}
             mapLevel={level}
             focusedRegion={focusedRegion}
-            isModalOpen={Boolean(selectedRegion || compareConfig)}
+            isModalOpen={Boolean(selectedRegion || isExportOpen || compareConfig)}
             onFocusRegion={handleFocusRankedRegion}
             onOpenDetail={setSelectedRegion}
             onClose={handleCloseRankings}

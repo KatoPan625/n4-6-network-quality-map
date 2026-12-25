@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react'
 import L from 'leaflet'
+import islandsGeoJson from '../data/hoang-sa-truong-sa.json'
 import {
   getKpiFillColor,
   getKpiStrokeStyle,
@@ -80,6 +81,7 @@ export default function MapView({
   const mapContainerRef = useRef(null)
   const mapInstanceRef = useRef(null)
   const geoJsonLayerRef = useRef(null)
+  const islandsLayerRef = useRef(null)
   const highlightLayerRef = useRef(null)
 
   // Lưu giá trị mới nhất trong ref để tránh stale closure và giữ nguyên góc nhìn khi đổi KPI/giờ
@@ -103,18 +105,62 @@ export default function MapView({
     if (!mapContainerRef.current || mapInstanceRef.current) return
 
     const map = L.map(mapContainerRef.current, {
-      center: [16.0, 106.0],
-      zoom: 6,
-      minZoom: 5,
+      center: [16.0, 109.0],
+      zoom: 5,
+      minZoom: 4,
       maxZoom: 18,
     })
 
-    // Lớp nền OpenStreetMap
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19,
-      attribution:
-        '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> | Ranh giới: <a href="https://sapnhap.bando.com.vn" target="_blank">sapnhap.bando.com.vn (Bộ NN&MT)</a>, CC BY-NC 4.0',
+    // Không dùng tileLayer bên thứ ba (nền màu trơn trong App.css); giữ ghi nguồn ranh giới bắt buộc
+    map.attributionControl.addAttribution(
+      'Ranh giới: <a href="https://sapnhap.bando.com.vn" target="_blank" rel="noopener noreferrer">sapnhap.bando.com.vn (Bộ NN&MT)</a>, CC BY-NC 4.0'
+    )
+
+    // Pane riêng cho lớp quần đảo Hoàng Sa, Trường Sa (cố định, màu trung tính, không bắt sự kiện click KPI)
+    const islandsPane = map.createPane('islands-layer')
+    islandsPane.style.zIndex = '390'
+    islandsPane.style.pointerEvents = 'none'
+
+    // Pane riêng cho nhãn cố định quần đảo: luôn nằm trên nền/ranh giới nhưng dưới tooltip KPI khi rê chuột (650)
+    const islandsLabelPane = map.createPane('islands-label')
+    islandsLabelPane.style.zIndex = '420'
+    islandsLabelPane.style.pointerEvents = 'none'
+
+    const islandsLayer = L.geoJSON(islandsGeoJson, {
+      pane: 'islands-layer',
+      interactive: false,
+      style: {
+        fillColor: '#cbd5e1',
+        fillOpacity: 0.92,
+        color: '#475569',
+        weight: 1.5,
+      },
+      onEachFeature: (feature, layer) => {
+        const label = feature.properties?.label
+        const code = feature.properties?.code
+        if (!label) return
+
+        const featureBounds = layer.getBounds()
+        const center = featureBounds.getCenter()
+        const isHoangSa = code === '20333'
+        const anchor = isHoangSa
+          ? [center.lat, featureBounds.getEast()]
+          : [featureBounds.getSouth(), center.lng]
+
+        L.tooltip({
+          pane: 'islands-label',
+          permanent: true,
+          interactive: false,
+          direction: isHoangSa ? 'right' : 'bottom',
+          offset: isHoangSa ? [8, 0] : [0, 8],
+          className: 'island-label-tooltip',
+        })
+          .setLatLng(anchor)
+          .setContent(esc(label))
+          .addTo(map)
+      },
     }).addTo(map)
+    islandsLayerRef.current = islandsLayer
 
     // Pane riêng cho viền nổi từ bảng xếp hạng để không bắt sự kiện chuột và không mất khi đổi KPI/giờ
     const highlightPane = map.createPane('rankings-highlight')
@@ -124,6 +170,7 @@ export default function MapView({
     mapInstanceRef.current = map
 
     return () => {
+      islandsLayerRef.current = null
       highlightLayerRef.current = null
       map.remove()
       mapInstanceRef.current = null
@@ -222,8 +269,23 @@ export default function MapView({
     if (!pendingFocus) {
       try {
         const bounds = geoJsonLayer.getBounds()
+        if (level === 'province' && islandsLayerRef.current) {
+          const islandBounds = islandsLayerRef.current.getBounds()
+          if (islandBounds.isValid()) {
+            bounds.extend(islandBounds)
+          }
+        }
         if (bounds.isValid()) {
-          map.fitBounds(bounds, { padding: [20, 20], maxZoom: level === 'ward' ? 13 : 8 })
+          if (level === 'province') {
+            const hasRightLegend = window.innerWidth >= 780
+            map.fitBounds(bounds, {
+              paddingTopLeft: [28, 56],
+              paddingBottomRight: hasRightLegend ? [324, 48] : [28, 36],
+              maxZoom: 7,
+            })
+          } else {
+            map.fitBounds(bounds, { padding: [20, 20], maxZoom: 13 })
+          }
         }
       } catch (e) {
         console.warn('Không thể fitBounds:', e)

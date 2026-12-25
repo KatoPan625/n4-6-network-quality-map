@@ -74,16 +74,34 @@ export default function ExportPopover({
   initialPeriodType,
   sourceMeta,
   selectedSource,
+  isModalOpen = false,
   onClose,
 }) {
+  const sourceCode = selectedSource || ''
   const sourceBounds = useMemo(() => getSourceTimeBounds(sourceMeta), [sourceMeta])
   const defaultRange = useMemo(() => getDefaultDateRange(sourceBounds), [sourceBounds])
+  const sourceKey = `${sourceCode}|${sourceBounds?.minDay || ''}|${sourceBounds?.maxDay || ''}`
 
   const [kpi, setKpi] = useState(initialKpi || kpis[0]?.kpi_code || 'cssr')
   const [level, setLevel] = useState(initialLevel || 'province')
   const [periodType, setPeriodType] = useState(initialPeriodType || 'day')
-  const [fromDate, setFromDate] = useState(defaultRange.from)
-  const [toDate, setToDate] = useState(defaultRange.to)
+  const [dateState, setDateState] = useState(() => ({
+    sourceKey,
+    from: defaultRange.from,
+    to: defaultRange.to,
+  }))
+
+  let effectiveFrom = dateState.from
+  let effectiveTo = dateState.to
+  if (dateState.sourceKey !== sourceKey) {
+    setDateState({
+      sourceKey,
+      from: defaultRange.from,
+      to: defaultRange.to,
+    })
+    effectiveFrom = defaultRange.from
+    effectiveTo = defaultRange.to
+  }
 
   const [regionMode, setRegionMode] = useState('all') // 'all' | 'selected'
   const [selectedRegions, setSelectedRegions] = useState([])
@@ -91,12 +109,41 @@ export default function ExportPopover({
   const [regionOptionsState, setRegionOptionsState] = useState({ level: null, items: [], error: null })
 
   const [downloading, setDownloading] = useState(false)
-  const [downloadError, setDownloadError] = useState(null)
-  const [downloadSuccess, setDownloadSuccess] = useState(null)
+  const [feedback, setFeedback] = useState({ sourceKey, error: null, success: null })
   const abortRef = useRef(null)
+  const handleCloseRef = useRef(null)
+  const isModalOpenRef = useRef(isModalOpen)
+
+  const downloadError = feedback.sourceKey === sourceKey ? feedback.error : null
+  const downloadSuccess = feedback.sourceKey === sourceKey ? feedback.success : null
+
+  const clearFeedback = () => {
+    setFeedback({ sourceKey, error: null, success: null })
+  }
+
+  const handleClose = () => {
+    if (abortRef.current) {
+      abortRef.current.abort()
+      abortRef.current = null
+    }
+    onClose()
+  }
 
   useEffect(() => {
+    handleCloseRef.current = handleClose
+    isModalOpenRef.current = isModalOpen
+  })
+
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape' && !isModalOpenRef.current) {
+        e.preventDefault()
+        handleCloseRef.current?.()
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
     return () => {
+      window.removeEventListener('keydown', handleKeyDown)
       abortRef.current?.abort()
     }
   }, [])
@@ -137,7 +184,7 @@ export default function ExportPopover({
     )
   }, [regionOptionsState, level, regionSearch])
 
-  const rangeError = validateDateRange(fromDate, toDate, sourceBounds)
+  const rangeError = validateDateRange(effectiveFrom, effectiveTo, sourceBounds)
   const regionSelectionError =
     regionMode === 'selected' && selectedRegions.length === 0
       ? 'Vui lòng chọn ít nhất 1 vùng hoặc chuyển sang "Tất cả vùng".'
@@ -149,16 +196,14 @@ export default function ExportPopover({
     setLevel(newLevel)
     setSelectedRegions([])
     setRegionSearch('')
-    setDownloadError(null)
-    setDownloadSuccess(null)
+    clearFeedback()
   }
 
   const handleToggleRegion = (code) => {
     setSelectedRegions((prev) =>
       prev.includes(code) ? prev.filter((c) => c !== code) : [...prev, code]
     )
-    setDownloadError(null)
-    setDownloadSuccess(null)
+    clearFeedback()
   }
 
   const handleDownload = async (e) => {
@@ -166,8 +211,7 @@ export default function ExportPopover({
     if (formError || downloading) return
 
     setDownloading(true)
-    setDownloadError(null)
-    setDownloadSuccess(null)
+    clearFeedback()
 
     const controller = new AbortController()
     abortRef.current = controller
@@ -177,8 +221,8 @@ export default function ExportPopover({
         kpi,
         level,
         periodType,
-        from: fromDate,
-        to: toDate,
+        from: effectiveFrom,
+        to: effectiveTo,
         regions: regionMode === 'selected' ? selectedRegions : [],
         source: selectedSource,
         signal: controller.signal,
@@ -193,10 +237,14 @@ export default function ExportPopover({
       link.remove()
       setTimeout(() => URL.revokeObjectURL(url), 1000)
 
-      setDownloadSuccess(`Đã tải tệp ${filename}`)
+      setFeedback({ sourceKey, error: null, success: `Đã tải tệp ${filename}` })
     } catch (err) {
       if (err?.name === 'AbortError') return
-      setDownloadError(`Xuất CSV thất bại: ${err.message || 'Lỗi không xác định'}`)
+      setFeedback({
+        sourceKey,
+        error: `Xuất CSV thất bại: ${err.message || 'Lỗi không xác định'}`,
+        success: null,
+      })
     } finally {
       if (abortRef.current === controller) {
         abortRef.current = null
@@ -212,8 +260,8 @@ export default function ExportPopover({
         <button
           type="button"
           className="close-btn"
-          onClick={onClose}
-          disabled={downloading}
+          onClick={handleClose}
+          title={downloading ? 'Hủy tải và đóng' : 'Đóng hộp thoại xuất CSV'}
           aria-label="Đóng hộp thoại xuất CSV"
         >
           ✕
@@ -229,8 +277,7 @@ export default function ExportPopover({
             value={kpi}
             onChange={(e) => {
               setKpi(e.target.value)
-              setDownloadError(null)
-              setDownloadSuccess(null)
+              clearFeedback()
             }}
             disabled={downloading}
           >
@@ -295,13 +342,12 @@ export default function ExportPopover({
               id="export-from"
               type="date"
               className="select-input"
-              value={fromDate}
+              value={effectiveFrom}
               min={sourceBounds?.minDay}
               max={sourceBounds?.maxDay}
               onChange={(e) => {
-                setFromDate(e.target.value)
-                setDownloadError(null)
-                setDownloadSuccess(null)
+                setDateState({ sourceKey, from: e.target.value, to: effectiveTo })
+                clearFeedback()
               }}
               disabled={downloading}
             />
@@ -312,13 +358,12 @@ export default function ExportPopover({
               id="export-to"
               type="date"
               className="select-input"
-              value={toDate}
+              value={effectiveTo}
               min={sourceBounds?.minDay}
               max={sourceBounds?.maxDay}
               onChange={(e) => {
-                setToDate(e.target.value)
-                setDownloadError(null)
-                setDownloadSuccess(null)
+                setDateState({ sourceKey, from: effectiveFrom, to: e.target.value })
+                clearFeedback()
               }}
               disabled={downloading}
             />
@@ -339,8 +384,7 @@ export default function ExportPopover({
               className={`seg-btn ${regionMode === 'all' ? 'active' : ''}`}
               onClick={() => {
                 setRegionMode('all')
-                setDownloadError(null)
-                setDownloadSuccess(null)
+                clearFeedback()
               }}
               disabled={downloading}
             >
@@ -351,8 +395,7 @@ export default function ExportPopover({
               className={`seg-btn ${regionMode === 'selected' ? 'active' : ''}`}
               onClick={() => {
                 setRegionMode('selected')
-                setDownloadError(null)
-                setDownloadSuccess(null)
+                clearFeedback()
               }}
               disabled={downloading}
             >
@@ -416,8 +459,13 @@ export default function ExportPopover({
         )}
 
         <div className="export-actions">
-          <button type="button" className="btn-secondary" onClick={onClose} disabled={downloading}>
-            Hủy
+          <button
+            type="button"
+            className="btn-secondary"
+            onClick={handleClose}
+            title={downloading ? 'Hủy tải và đóng' : 'Đóng hộp thoại xuất CSV'}
+          >
+            {downloading ? 'Hủy tải' : 'Hủy'}
           </button>
           <button
             type="submit"
