@@ -45,5 +45,22 @@ services:
       timeout: 5s
       retries: 6
 
+  # Ban do cho demo local; cong 8080 de khong dung cong 5173 cua "npm run dev"
+  frontend:
+    profiles: ["demo"]
+    build: ../frontend
+    container_name: n46-frontend
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
 volumes:
   pgdata:

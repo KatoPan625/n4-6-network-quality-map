@@ -17,9 +17,9 @@ Dự án học kỳ doanh nghiệp UTH – VNPT NET. Nhóm xây dựng bản đ�
 
 ## Chạy toàn hệ thống trên máy
 
-Cần: Docker Desktop (đang chạy), [uv](https://docs.astral.sh/uv/), Node.js 20.19+ hoặc 22.12+. Lệnh dưới đây cho PowerShell.
+Cần: Docker Desktop (đang chạy), [uv](https://docs.astral.sh/uv/). Lệnh dưới đây cho PowerShell.
 
-**1. CSDL, dữ liệu và Backend** (lần đầu khoảng 5 phút; tải ranh giới khoảng 180 MB):
+**1. Dựng toàn hệ thống** (lần đầu khoảng 5 phút; tải ranh giới khoảng 180 MB):
 
 ```powershell
 cd backend
@@ -27,11 +27,11 @@ copy .env.example .env          # đổi DB_PASSWORD
 powershell -ExecutionPolicy RemoteSigned -File scripts\setup_demo.ps1
 ```
 
-Script dựng CSDL, nạp ngưỡng, ranh giới và dữ liệu mô phỏng `SIM-4G-2026-10`, rồi chạy API trong Docker ở cổng 8000. Chạy lại nhiều lần được. Muốn chạy từng bước, chạy API ngoài Docker hoặc nạp dữ liệu cho pytest: xem [backend/README.md](backend/README.md).
+Script dựng CSDL, nạp ngưỡng, ranh giới và dữ liệu mô phỏng `SIM-4G-2026-10`, rồi chạy API (cổng 8000) và bản đồ (cổng 8080) trong Docker. Chạy lại nhiều lần được. Muốn chạy từng bước, chạy API ngoài Docker hoặc nạp dữ liệu cho pytest: xem [backend/README.md](backend/README.md).
 
-Kiểm tra: http://localhost:8000/health/db trả `"status": "ok"`; tài liệu API ở http://localhost:8000/docs.
+Mở bản đồ: http://localhost:8080. Kiểm tra API: http://localhost:8000/health/db trả `"status": "ok"`; tài liệu API ở http://localhost:8000/docs.
 
-**2. Frontend:**
+**2. Khi sửa mã Frontend** (cần Node.js 20.19+ hoặc 22.12+), chạy bản phát triển:
 
 ```powershell
 cd ..\frontend
@@ -46,6 +46,7 @@ Mở http://localhost:5173. Bản đồ lấy dữ liệu qua proxy `/api` sang 
 **Lỗi thường gặp**
 - `docker compose` báo lỗi kết nối: Docker Desktop chưa chạy.
 - Cổng 8000 bị chiếm: còn uvicorn hoặc container `n46-api` đang chạy. Dừng container bằng `docker compose --profile demo stop api` trong `backend/`.
+- Cổng 8080 bị chiếm: tắt chương trình đang dùng cổng này rồi chạy lại script.
 - Chạy lại `load_regions.py` thì khởi động lại Backend (ranh giới được giữ trong bộ nhớ).
 
 Kiểm thử Backend (pytest, Bruno, đo thời gian phản hồi): [backend/README.md](backend/README.md).
