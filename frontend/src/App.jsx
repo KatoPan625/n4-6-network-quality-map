@@ -359,7 +359,7 @@ export default function App() {
             selectedSource={selectedSource}
             mapLevel={level}
             focusedRegion={focusedRegion}
-            isModalOpen={Boolean(selectedRegion)}
+            isModalOpen={Boolean(selectedRegion || compareConfig)}
             onFocusRegion={handleFocusRankedRegion}
             onOpenDetail={setSelectedRegion}
             onClose={handleCloseRankings}

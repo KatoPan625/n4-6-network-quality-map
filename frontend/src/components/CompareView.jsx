@@ -45,17 +45,18 @@ function getQualityBadge(qualityLevel) {
 }
 
 function getDeltaStyle(delta, kpiMeta) {
-  if (delta === null || delta === undefined || delta === 0) {
+  if (delta === null || delta === undefined || Number(delta.toFixed(2)) === 0) {
     return { color: '#475569', trend: '' }
   }
+  const rounded = Number(delta.toFixed(2))
   const hib = kpiMeta?.higher_is_better
   if (hib === true) {
-    return delta > 0
+    return rounded > 0
       ? { color: '#047857', trend: 'Cải thiện' }
       : { color: '#b91c1c', trend: 'Suy giảm' }
   }
   if (hib === false) {
-    return delta < 0
+    return rounded < 0
       ? { color: '#047857', trend: 'Cải thiện' }
       : { color: '#b91c1c', trend: 'Suy giảm' }
   }
@@ -128,8 +129,34 @@ export default function CompareView({
   const [retryCount, setRetryCount] = useState(0)
   const [fetchResult, setFetchResult] = useState({ key: null, data: null, error: null })
 
+  const modalRef = useRef(null)
   const canvasRef = useRef(null)
   const chartRef = useRef(null)
+  const onCloseRef = useRef(onClose)
+
+  useEffect(() => {
+    onCloseRef.current = onClose
+  }, [onClose])
+
+  // Đưa focus vào màn so sánh khi mở và đóng bằng phím Esc
+  useEffect(() => {
+    const prevFocused = document.activeElement
+    modalRef.current?.focus()
+
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        onCloseRef.current?.()
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown)
+      if (prevFocused && typeof prevFocused.focus === 'function' && prevFocused.isConnected) {
+        prevFocused.focus()
+      }
+    }
+  }, [])
 
   const currentKpiMeta = useMemo(
     () => kpis.find((k) => k.kpi_code === kpi),
@@ -325,13 +352,23 @@ export default function CompareView({
   const maxInput = bounds ? (periodType === 'day' ? bounds.maxDay : bounds.maxHour) : undefined
   const regionOptions = regionOptionsState.level === level ? regionOptionsState.items : []
   const unit = currentKpiMeta?.unit || ''
+  const chartBeginsAtZero =
+    !isQualityKpi(currentKpiMeta) || currentKpiMeta?.higher_is_better === false
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal-content compare-modal" onClick={(e) => e.stopPropagation()}>
+      <div
+        ref={modalRef}
+        className="modal-content compare-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="compare-modal-title"
+        tabIndex={-1}
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="modal-header">
           <div>
-            <h3 className="modal-title">So sánh KPI giữa hai mốc thời gian</h3>
+            <h3 id="compare-modal-title" className="modal-title">So sánh KPI giữa hai mốc thời gian</h3>
             <div className="modal-subtitle">
               Tổng hợp vùng: {getAggregationRuleLabel(currentKpiMeta)} · Nguồn:{' '}
               <strong>{selectedSource || 'Mặc định'}</strong>
@@ -410,8 +447,11 @@ export default function CompareView({
               max={maxInput}
               step={periodType === 'hour' ? 3600 : undefined}
               onChange={(e) => {
-                if (!e.target.value) return
-                const next = normalizeAt(e.target.value, periodType)
+                const val = e.target.value
+                if (!val) return
+                const year = Number(val.slice(0, 4))
+                if (Number.isNaN(year) || year < 1900) return
+                const next = normalizeAt(val, periodType)
                 setAtA(bounds ? clampAtToBounds(next, bounds, periodType) : next)
               }}
             />
@@ -428,8 +468,11 @@ export default function CompareView({
               max={maxInput}
               step={periodType === 'hour' ? 3600 : undefined}
               onChange={(e) => {
-                if (!e.target.value) return
-                const next = normalizeAt(e.target.value, periodType)
+                const val = e.target.value
+                if (!val) return
+                const year = Number(val.slice(0, 4))
+                if (Number.isNaN(year) || year < 1900) return
+                const next = normalizeAt(val, periodType)
                 setAtB(bounds ? clampAtToBounds(next, bounds, periodType) : next)
               }}
             />
@@ -479,6 +522,11 @@ export default function CompareView({
                 <div className="compare-chart-container">
                   <canvas ref={canvasRef} />
                 </div>
+                {!chartBeginsAtZero && (
+                  <div className="compare-chart-note">
+                    Lưu ý: trục Y không bắt đầu từ 0 để dễ quan sát các mức chênh lệch nhỏ; đối chiếu giá trị thực ở bảng bên dưới.
+                  </div>
+                )}
               </div>
 
               <div className="compare-table-wrap">
@@ -496,8 +544,10 @@ export default function CompareView({
                     {items.map((it) => {
                       const deltaInfo = getDeltaStyle(it.delta, currentKpiMeta)
                       const hasDelta = it.delta !== null && it.delta !== undefined
+                      const roundedDelta = hasDelta ? Number(it.delta.toFixed(2)) : null
+                      const isRoundedZero = hasDelta && roundedDelta === 0
                       const pct =
-                        hasDelta && it.value_a !== null && it.value_a !== 0
+                        hasDelta && !isRoundedZero && it.value_a !== null && it.value_a !== 0
                           ? (it.delta / Math.abs(it.value_a)) * 100
                           : null
 
@@ -523,22 +573,26 @@ export default function CompareView({
                               currentKpiMeta
                             )}
                           </td>
-                          <td style={{ color: deltaInfo.color, fontWeight: hasDelta ? 700 : 400 }}>
+                          <td style={{ color: deltaInfo.color, fontWeight: hasDelta && !isRoundedZero ? 700 : 400 }}>
                             {hasDelta ? (
-                              <>
-                                {it.delta > 0 ? '+' : ''}
-                                {it.delta.toFixed(2)} {unit}
-                                {pct !== null && (
-                                  <span className="compare-pct">
-                                    {' '}
-                                    ({pct > 0 ? '+' : ''}
-                                    {pct.toFixed(1)}%)
-                                  </span>
-                                )}
-                                {deltaInfo.trend && (
-                                  <span className="compare-trend"> · {deltaInfo.trend}</span>
-                                )}
-                              </>
+                              isRoundedZero ? (
+                                `0.00 ${unit}`
+                              ) : (
+                                <>
+                                  {roundedDelta > 0 ? '+' : ''}
+                                  {roundedDelta.toFixed(2)} {unit}
+                                  {pct !== null && (
+                                    <span className="compare-pct">
+                                      {' '}
+                                      ({pct > 0 ? '+' : ''}
+                                      {pct.toFixed(1)}%)
+                                    </span>
+                                  )}
+                                  {deltaInfo.trend && (
+                                    <span className="compare-trend"> · {deltaInfo.trend}</span>
+                                  )}
+                                </>
+                              )
                             ) : (
                               '—'
                             )}

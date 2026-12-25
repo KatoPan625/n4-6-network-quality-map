@@ -1377,6 +1377,13 @@
   width: 100%;
 }
 
+.compare-chart-note {
+  margin-top: 6px;
+  font-size: 0.72rem;
+  color: #64748b;
+  font-style: italic;
+}
+
 .compare-table-wrap {
   border: 1px solid #e2e8f0;
   border-radius: 8px;
