@@ -19,6 +19,8 @@ export default function FilterBar({
   isRankingsOpen,
   canOpenRankings,
   onToggleRankings,
+  isExportOpen,
+  onToggleExport,
 }) {
   const prevAt = at ? stepAtValue(at, periodType, -1) : ''
   const nextAt = at ? stepAtValue(at, periodType, 1) : ''
@@ -179,6 +181,19 @@ export default function FilterBar({
             }
           >
             Xếp hạng kém
+          </button>
+        </div>
+
+        {/* Mở hộp thoại xuất báo cáo CSV */}
+        <div className="filter-item">
+          <button
+            type="button"
+            className={`toolbar-action-btn ${isExportOpen ? 'active' : ''}`}
+            onClick={onToggleExport}
+            aria-expanded={Boolean(isExportOpen)}
+            title="Xuất báo cáo CSV theo khu vực, KPI và khoảng ngày"
+          >
+            Xuất CSV
           </button>
         </div>
       </div>

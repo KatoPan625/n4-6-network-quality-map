@@ -86,7 +86,7 @@ Nút **Xếp hạng vùng kém**, **So sánh** và **Xuất CSV** được đặ
 - **Quy tắc Popover/Modal Xuất CSV (`GET /api/v1/exports`):**
   - Mặc định điền sẵn `kpi`, `level`, `period_type`, `source` đang chọn trên bản đồ; khoảng ngày `from` – `to` giới hạn nằm trong `[period_from, period_to)` và không vượt quá **31 ngày** (`(to - from) + 1 <= 31`).
   - Cho phép chọn `Tất cả vùng` (không truyền `region`) hoặc chọn một/nhiều mã vùng (`region=...&region=...`).
-  - Bấm `Tải .csv` gọi trực tiếp URL `/api/v1/exports?...` để trình duyệt tải tệp `n46_<kpi>_<level>_<period_type>_<from>_<to>.csv` (UTF-8 có BOM, không có dòng ghi chú).
+  - Bấm `Tải .csv` gọi `fetch('/api/v1/exports?...')` → kiểm tra `res.ok` → đọc `res.blob()` (giữ nguyên UTF-8 có BOM, không dùng `res.text()` hay mở thẳng URL) và lấy tên tệp từ header `Content-Disposition`; báo lỗi ngay trong popover nếu API lỗi/mất mạng và khóa nút khi đang tải.
 
 ### 2.2. Màn hình 2 — Bảng/Drawer Xếp hạng vùng chất lượng kém (`RankingsPanel`)
 
@@ -279,6 +279,6 @@ Theo tiêu chí nghiệm thu dự án (và mục 1 của [`backend/docs/backend-
 
 | Thành viên | Phần việc phụ trách trong giai đoạn triển khai tiếp theo | Đầu ra & kiểm tra |
 | --- | --- | --- |
-| **Đức** (`@DucTran0810`) | • Thiết kế giao diện (`frontend/docs/design.md`).<br>• Triển khai code giao diện và biểu đồ **So sánh (`CompareView`, `/api/v1/compare`)** bằng `Chart.js`.<br>• Triển khai **Bảng xếp hạng vùng chất lượng kém (`RankingsPanel`, `/api/v1/rankings`)**, chức năng **Xuất báo cáo CSV (`GET /api/v1/exports`)**, mở rộng `RegionModal` và hiển thị công thức `calculation_method` trên UI. | Đạt CI (`npm run lint` 0 lỗi, `npm run build` thành công) và kiểm thử thực tế khớp 7 trạng thái + 4 tiêu chí KPI. |
-| **Vũ** | • Chuẩn bị/rà soát dữ liệu mô phỏng (phân hóa vùng, ca `partial`, `missing`, `no_positive_traffic`, sự cố 15/10).<br>• Kiểm tra đối chiếu giá trị, xếp hạng, `delta` và tệp CSV xuất ra từ giao diện so với số liệu kiểm thử độc lập. | Xác nhận số liệu trên bản đồ, bảng xếp hạng, màn so sánh và CSV khớp dữ liệu nguồn. |
-| **An** (`@KatoPan625`) & **Đạt** | • An rà soát sự khớp nhau giữa thiết kế giao diện với hợp đồng API `backend/docs/api-contract.md`.<br>• Đạt rà soát nghiệp vụ `FR-02`–`FR-07` và ghép nội dung vào tài liệu thiết kế tổng hợp `docs/DESIGN.md` trước hạn **12/12/2026**. | Duyệt & merge PR của Issue #17 vào `main`. |
+| **Đức** (`@DucTran0810`) | • Thiết kế giao diện (`frontend/docs/design.md`).<br>• Hoàn thiện chi tiết KPI & 4 thông tin nghiệm thu (`#41`).<br>• Triển khai chức năng **Xuất báo cáo CSV (`#46`, `GET /api/v1/exports`)**.<br>• Triển khai code giao diện và biểu đồ **So sánh (`#50`, `CompareView`, `/api/v1/compare`)** bằng `Chart.js`. | Đạt CI (`npm run lint` 0 lỗi, `npm run build` thành công) và kiểm thử thực tế khớp 7 trạng thái + 4 tiêu chí KPI. |
+| **Vũ** | • Chuẩn bị/rà soát dữ liệu mô phỏng (phân hóa vùng, ca `partial`, `missing`, `no_positive_traffic`, sự cố 15/10).<br>• Kiểm tra đối chiếu giá trị, xếp hạng, `delta` và tệp CSV xuất ra từ giao diện so với số liệu kiểm thử độc lập (`#40`, `#53`). | Xác nhận số liệu trên bản đồ, bảng xếp hạng, màn so sánh và CSV khớp dữ liệu nguồn. |
+| **An** (`@KatoPan625`) & **Đạt** | • An triển khai **Bảng xếp hạng vùng chất lượng kém (`RankingsPanel`, `#51` / PR #58)** và rà soát khớp hợp đồng API `backend/docs/api-contract.md`.<br>• Đạt rà soát nghiệp vụ `FR-02`–`FR-06` và ghép nội dung vào tài liệu thiết kế tổng hợp `docs/DESIGN.md`. | Duyệt & merge PR của các issue giao diện vào `main`. |

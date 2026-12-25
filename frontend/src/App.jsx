@@ -4,6 +4,7 @@ import MapView from './components/MapView'
 import Legend from './components/Legend'
 import RegionModal from './components/RegionModal'
 import RankingsPanel from './components/RankingsPanel'
+import ExportPopover from './components/ExportPopover'
 import { fetchKpis, fetchSources, fetchRegions, fetchKpiValues } from './api/client'
 import { getLatestUpdatedAt, isQualityKpi } from './utils/colorScale'
 import {
@@ -41,6 +42,7 @@ export default function App() {
 
   // Trạng thái bảng xếp hạng vùng kém và vùng đang phóng tới trên bản đồ
   const [isRankingsOpen, setIsRankingsOpen] = useState(false)
+  const [isExportOpen, setIsExportOpen] = useState(false)
   const [focusedRegion, setFocusedRegion] = useState(null)
 
   // Chuẩn hóa định dạng `at`: ngày YYYY-MM-DD, giờ YYYY-MM-DDTHH:00
@@ -287,6 +289,8 @@ export default function App() {
         isRankingsOpen={isRankingsOpen}
         canOpenRankings={canOpenRankings}
         onToggleRankings={handleToggleRankings}
+        isExportOpen={isExportOpen}
+        onToggleExport={() => setIsExportOpen((open) => !open)}
       />
 
       {/* Thông báo lỗi gộp nếu có (không ghi đè lẫn nhau) */}
@@ -325,6 +329,19 @@ export default function App() {
           sourceMeta={currentSourceMeta}
         />
 
+        {isExportOpen && (
+          <ExportPopover
+            kpis={kpis}
+            initialKpi={selectedKpi}
+            initialLevel={level}
+            initialPeriodType={periodType}
+            sourceMeta={currentSourceMeta}
+            selectedSource={selectedSource}
+            isModalOpen={Boolean(selectedRegion)}
+            onClose={() => setIsExportOpen(false)}
+          />
+        )}
+
         {isRankingsOpen && (
           <RankingsPanel
             kpiMeta={currentKpiMeta}
@@ -333,7 +350,7 @@ export default function App() {
             selectedSource={selectedSource}
             mapLevel={level}
             focusedRegion={focusedRegion}
-            isModalOpen={Boolean(selectedRegion)}
+            isModalOpen={Boolean(selectedRegion || isExportOpen)}
             onFocusRegion={handleFocusRankedRegion}
             onOpenDetail={setSelectedRegion}
             onClose={handleCloseRankings}
