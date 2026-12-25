@@ -1,28 +1,24 @@
 import React from 'react'
-import { COLORS, isQualityKpi } from '../utils/colorScale'
+import {
+  COLORS,
+  formatUpdatedAt,
+  getAggregationRuleLabel,
+  getDataNatureLabel,
+  isQualityKpi,
+} from '../utils/colorScale'
 
 /**
- * Component Chú giải (Legend) đáp ứng các tiêu chí nghiệm thu của Issue #5:
+ * Component Chú giải (Legend) đáp ứng đủ 4 thông tin nghiệm thu cho mỗi KPI:
  * 1. Đơn vị đo KPI
- * 2. Thời gian cập nhật dữ liệu
- * 3. Nhãn "Dữ liệu mô phỏng"
- * 4. Chú thích ngưỡng đề xuất của nhóm (team_proposed)
+ * 2. Thời gian cập nhật dữ liệu (updated_at)
+ * 3. Chú giải màu sắc, ngưỡng đề xuất nhóm (team_proposed) & trạng thái thiếu dữ liệu
+ * 4. Cách tính / quy tắc tổng hợp đọc động từ GET /api/v1/kpis
  */
 export default function Legend({ kpiMeta, periodAt, updatedAt, sourceMeta }) {
   const showQualityScale = isQualityKpi(kpiMeta)
-
-  // Format thời gian cập nhật
-  const formattedUpdate = updatedAt
-    ? new Date(updatedAt).toLocaleString('vi-VN', {
-        timeZone: 'Asia/Ho_Chi_Minh',
-        dateStyle: 'medium',
-        timeStyle: 'medium',
-      })
-    : 'Chưa có mốc cập nhật'
-
-  const formattedPeriod = periodAt
-    ? periodAt.replace('T', ' ')
-    : 'N/A'
+  const formattedUpdate = formatUpdatedAt(updatedAt)
+  const formattedPeriod = periodAt ? periodAt.replace('T', ' ') : 'N/A'
+  const isSimulated = !sourceMeta || sourceMeta.data_nature === 'simulated'
 
   return (
     <div className="map-legend-card">
@@ -40,18 +36,36 @@ export default function Legend({ kpiMeta, periodAt, updatedAt, sourceMeta }) {
             <strong>Cập nhật:</strong> {formattedUpdate}
           </span>
         </div>
+
+        <details key={kpiMeta?.kpi_code || 'kpi'} className="legend-calc-details">
+          <summary className="legend-calc-summary">Cách tính &amp; quy tắc tổng hợp</summary>
+          <div className="legend-calc-content">
+            <div>
+              <strong>Tổng hợp vùng:</strong> {getAggregationRuleLabel(kpiMeta)}
+            </div>
+            {kpiMeta?.calculation_method && (
+              <div className="legend-calc-row">
+                <strong>Công thức:</strong> {kpiMeta.calculation_method}
+              </div>
+            )}
+            {kpiMeta?.reference_name && (
+              <div className="legend-calc-row">
+                <strong>Tham chiếu:</strong> {kpiMeta.reference_name}
+              </div>
+            )}
+          </div>
+        </details>
       </div>
 
-      {/* Nhãn dữ liệu mô phỏng (chỉ hiển thị hoặc cảnh báo theo data_nature của nguồn) */}
-      {(!sourceMeta || sourceMeta.data_nature === 'simulated') && (
+      {/* Nhãn loại dữ liệu đọc động từ source.data_nature */}
+      {isSimulated && (
         <div className="simulated-badge-box">
           <span className="simulated-indicator">⚠️</span>
           <div>
             <strong className="simulated-text">Dữ liệu mô phỏng</strong>
             <div className="simulated-subtext">
-              Nguồn:{' '}
               {sourceMeta
-                ? `${sourceMeta.source_code} (${sourceMeta.data_nature})`
+                ? `${sourceMeta.source_code} — ${getDataNatureLabel(sourceMeta)}`
                 : 'Đang tải nguồn dữ liệu...'}
             </div>
           </div>
@@ -99,7 +113,7 @@ export default function Legend({ kpiMeta, periodAt, updatedAt, sourceMeta }) {
             className="color-box dashed-border"
             style={{ backgroundColor: '#fed7aa', borderColor: COLORS.partialBorder }}
           ></span>
-          <span>Dữ liệu một phần (thiếu cell)</span>
+          <span>Dữ liệu một phần (thiếu cell / cell-giờ)</span>
         </div>
         <div className="legend-row">
           <span className="color-box" style={{ backgroundColor: COLORS.noTraffic }}></span>

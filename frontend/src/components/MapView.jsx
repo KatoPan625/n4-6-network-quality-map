@@ -20,13 +20,13 @@ const esc = (s) =>
     "'": '&#39;',
   }[c]))
 
-function buildTooltipHtml(feature, item, kpiMeta, level) {
+function buildTooltipHtml(feature, item, kpiMeta, level, periodType) {
   const props = feature.properties || {}
   const code = props.region_code
   const name = props.region_name
 
   const formattedVal = formatKpiDisplay(item, kpiMeta)
-  const badge = getStatusBadge(item)
+  const badge = getStatusBadge(item, periodType)
   const qualityName = getQualityLevelName(item, kpiMeta)
 
   return `
@@ -72,6 +72,7 @@ export default function MapView({
   kpiItemsMap,
   kpiMeta,
   level,
+  periodType,
   focusedRegion,
   onSelectRegion,
   onDrillDownWard,
@@ -87,15 +88,17 @@ export default function MapView({
   const kpiMapRef = useRef(kpiItemsMap)
   const kpiMetaRef = useRef(kpiMeta)
   const levelRef = useRef(level)
+  const periodTypeRef = useRef(periodType)
   const focusedRegionRef = useRef(focusedRegion)
   const onSelectRegionRef = useRef(onSelectRegion)
   const onDrillDownWardRef = useRef(onDrillDownWard)
 
   useEffect(() => {
+    periodTypeRef.current = periodType
     focusedRegionRef.current = focusedRegion
     onSelectRegionRef.current = onSelectRegion
     onDrillDownWardRef.current = onDrillDownWard
-  }, [focusedRegion, onSelectRegion, onDrillDownWard])
+  }, [periodType, focusedRegion, onSelectRegion, onDrillDownWard])
 
   // 1. Khởi tạo Leaflet Map (chỉ chạy 1 lần khi mount)
   useEffect(() => {
@@ -212,7 +215,8 @@ export default function MapView({
             feature,
             kpiMapRef.current?.[code],
             kpiMetaRef.current,
-            levelRef.current
+            levelRef.current,
+            periodTypeRef.current
           ),
         {
           sticky: true,
@@ -318,7 +322,7 @@ export default function MapView({
         layer.getTooltip().update()
       }
     })
-  }, [kpiItemsMap, kpiMeta])
+  }, [kpiItemsMap, kpiMeta, periodType])
 
   // 4. Effect 3: Viền nổi và phóng tới vùng được chọn từ bảng xếp hạng (chạy sau Effect 1 dựng lớp)
   useEffect(() => {
