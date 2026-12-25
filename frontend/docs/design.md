@@ -20,7 +20,7 @@
   - Nguồn mặc định lấy động từ `GET /api/v1/sources` (`SIM-4G-2026-10`, 30 ngày `01–30/10/2026`, nguồn phụ thử nghiệm `BE-SAMPLE` `01–03/10/2026`); luôn gắn nhãn **"Dữ liệu mô phỏng"** khi `source.data_nature = "simulated"`.
   - Danh mục KPI lấy động từ `GET /api/v1/kpis`, không viết cứng ngưỡng hay danh sách KPI ở Frontend.
   - Không lưu, không hiển thị tọa độ trạm/cell hay dữ liệu thuê bao; chỉ hiển thị số liệu tổng hợp cấp tỉnh/phường.
-  - Ranh giới hành chính sử dụng bản trích xuất `myleo198/sapnhap-bando-vn` từ `sapnhap.bando.com.vn` (Bộ NN&MT), giấy phép `CC BY-NC 4.0`, ghi attribution bắt buộc trên bản đồ.
+  - Ranh giới hành chính sử dụng bản trích xuất `myleo198/sapnhap-bando-vn` từ `sapnhap.bando.com.vn` (Bộ NN&MT), giấy phép `CC BY-NC 4.0`, ghi attribution bắt buộc trên bản đồ. Không dùng nền bản đồ bên thứ ba (dùng nền màu trơn `#e2e8f0`) và vẽ lớp GeoJSON cố định cho Quần đảo Hoàng Sa (Việt Nam) và Quần đảo Trường Sa (Việt Nam) bằng màu trung tính, không tô theo KPI.
 
 ### 1.2. Phạm vi chức năng (`FR-02` đến `FR-07`)
 
@@ -56,12 +56,12 @@ Nút **Xếp hạng vùng kém**, **So sánh** và **Xuất CSV** được đặ
 | [+]  [📊 Biểu đồ TP.HCM]   (Khi xem phường: [⬅ Quay lại cấp Tỉnh (34)] [168 Phường TP.HCM]) |
 | [-]                                                                                         |
 |                                                         +---------------------------------+ |
-|              ( BẢN ĐỒ LEAFLET WGS84 )                   | Xuất báo cáo CSV (Popover)      | |
+|        ( BẢN ĐỒ LEAFLET WGS84 — NỀN MÀU TRƠN )          | Xuất báo cáo CSV (Popover)      | |
 |                                                         | Cấp: [Tỉnh / Phường]  KPI: [..] | |
 |     [Vùng Tốt: xanh lá]   [Vùng Trung bình: vàng]       | Khu vực: [Tất cả / Chọn vùng..] | |
 |     [Vùng Kém: đỏ]        [Thiếu cell: viền đứt cam]    | Chu kỳ: [Giờ | Ngày]            | |
 |     [Missing / 0 traffic: xám]                          | Từ ngày: [2026-10-01] (<= 31ng) | |
-|                                                         | Đến ngày:[2026-10-15]           | |
+|     [Hoàng Sa / Trường Sa (Việt Nam): màu trung tính]   | Đến ngày:[2026-10-15]           | |
 |   +--------------------------------------------+        | [ Hủy ]       [ 📥 Tải .csv ]   | |
 |   | Tooltip khi rê chuột:                      |        +---------------------------------+ |
 |   | Phường Thủ Dầu Một (25747)                 |                                            |
@@ -78,7 +78,7 @@ Nút **Xếp hạng vùng kém**, **So sánh** và **Xuất CSV** được đặ
 |                                                         | [■] Tốt  [■] T.Bình  [■] Kém    | |
 |                                                         | [⬚] Một phần (viền nét đứt)     | |
 |                                                         | [■] Traffic = 0  [■] Missing    | |
-| OpenStreetMap | Ranh giới: sapnhap.bando.com.vn         +---------------------------------+ |
+| Leaflet | Ranh giới: sapnhap.bando.com.vn (Bộ NN&MT)    +---------------------------------+ |
 +---------------------------------------------------------------------------------------------+
 ```
 
