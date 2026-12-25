@@ -1,4 +1,4 @@
-# Dung CSDL + nap du lieu demo + chay API trong Docker bang mot lenh (chay lai nhieu lan duoc).
+# Dung CSDL + nap du lieu demo + chay API va ban do trong Docker bang mot lenh (chay lai nhieu lan duoc).
 # Can: Docker Desktop dang chay, uv, file .env (copy .env.example roi doi DB_PASSWORD).
 # Chay trong backend/:  powershell -ExecutionPolicy RemoteSigned -File scripts\setup_demo.ps1 [-WithSample]
 #   -WithSample: nap them BE-SAMPLE (can cho pytest), khong can cho demo.
@@ -27,5 +27,6 @@ if ($WithSample) { Step "BE-SAMPLE" { uv run python scripts/load_sample.py } }
 Step "SIM-4G-2026-10 (khoang 1-2 phut, tu refresh MV)" { uv run python scripts/generate_simulation.py }
 # --force-recreate: API giu ranh gioi trong bo nho, nap lai thi phai khoi dong lai
 Step "API trong Docker (n46-api)" { docker compose --profile demo up -d --build --force-recreate --no-deps --wait api }
+Step "Ban do trong Docker (n46-frontend)" { docker compose --profile demo up -d --build --no-deps --wait frontend }
 
-Write-Output "Xong. API: http://127.0.0.1:8000/docs ; Frontend: cd ..\frontend; npm ci; npm run dev (http://localhost:5173)"
+Write-Output "Xong. Ban do: http://127.0.0.1:8080 ; API: http://127.0.0.1:8000/docs"

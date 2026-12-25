@@ -167,6 +167,8 @@ export default function App() {
 
     return () => {
       isMounted = false
+      // Xóa kết quả cũ để quay lại bộ lọc trước không hiện lại lỗi cũ trong lúc tải
+      setKpiResult({ key: null, data: null, error: null })
     }
   }, [selectedKpi, cleanAt, level, periodType, selectedSource, requestKey])
 

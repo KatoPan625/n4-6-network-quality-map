@@ -42,8 +42,35 @@ export default function RegionModal({
   const [periodType, setPeriodType] = useState(currentPeriodType || 'hour')
   const [fetchResult, setFetchResult] = useState({ key: null, data: null, error: null })
 
+  const modalRef = useRef(null)
   const canvasRef = useRef(null)
   const chartInstanceRef = useRef(null)
+  const onCloseRef = useRef(onClose)
+
+  useEffect(() => {
+    onCloseRef.current = onClose
+  }, [onClose])
+
+  // Đưa focus vào màn chi tiết khi mở và cho phép đóng bằng phím Esc
+  useEffect(() => {
+    const prevFocused = document.activeElement
+    modalRef.current?.focus()
+
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        onCloseRef.current?.()
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown)
+      if (prevFocused && typeof prevFocused.focus === 'function' && prevFocused.isConnected) {
+        prevFocused.focus()
+      }
+    }
+  }, [])
 
   const regionCode = region?.properties?.region_code
   const regionName = region?.properties?.region_name
@@ -83,6 +110,7 @@ export default function RegionModal({
   }, [currentAt, periodType])
 
   const activePoint = useMemo(() => {
+    if (loading || error) return null
     if (series.length > 0 && normalizedTargetAt) {
       const matched = series.find((s) => {
         if (!s?.at) return false
@@ -96,11 +124,12 @@ export default function RegionModal({
       return currentAtItem
     }
     return null
-  }, [series, normalizedTargetAt, periodType, selectedKpi, currentKpi, currentPeriodType, currentAtItem])
+  }, [loading, error, series, normalizedTargetAt, periodType, selectedKpi, currentKpi, currentPeriodType, currentAtItem])
 
   const latestUpdatedAt = useMemo(() => {
+    if (loading || error) return null
     return activePoint?.updated_at || getLatestUpdatedAt(series)
-  }, [activePoint, series])
+  }, [loading, error, activePoint, series])
 
   const activeKpiMeta = useMemo(() => {
     if (currentKpiObj) return currentKpiObj
@@ -247,18 +276,31 @@ export default function RegionModal({
     }
   }, [chartData, kpiSeriesObj, series, periodType, loading, currentKpiObj, allNullSeries])
 
-  const activeBadge = getStatusBadge(activePoint, periodType)
+  const activeBadge = loading || error ? null : getStatusBadge(activePoint, periodType)
   const activeQualityLabel =
-    activePoint && activePoint.value !== null && activePoint.value !== undefined && isQualityKpi(activeKpiMeta)
+    !loading &&
+    !error &&
+    activePoint &&
+    activePoint.value !== null &&
+    activePoint.value !== undefined &&
+    isQualityKpi(activeKpiMeta)
       ? getQualityLevelName(activePoint, activeKpiMeta)
       : null
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+      <div
+        ref={modalRef}
+        className="modal-content"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="region-modal-title"
+        tabIndex={-1}
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="modal-header">
           <div>
-            <h3 className="modal-title">
+            <h3 id="region-modal-title" className="modal-title">
               {regionName} <span className="modal-code">({regionCode})</span>
             </h3>
             <div className="modal-subtitle">
@@ -279,7 +321,9 @@ export default function RegionModal({
           </div>
           <div className="summary-item">
             <span className="summary-label">Giá trị:</span>
-            <strong className="summary-value">{formatKpiDisplay(activePoint, activeKpiMeta)}</strong>
+            <strong className="summary-value">
+              {loading ? 'Đang tải...' : error ? '—' : formatKpiDisplay(activePoint, activeKpiMeta)}
+            </strong>
             {activeQualityLabel && (
               <span
                 className="ranking-quality-badge"
@@ -291,13 +335,25 @@ export default function RegionModal({
           </div>
           <div className="summary-item">
             <span className="summary-label">Trạng thái:</span>
-            <span className="summary-status" style={{ color: activeBadge.color }}>
-              ● {activeBadge.label}
-            </span>
+            {loading ? (
+              <span className="summary-status" style={{ color: '#64748b' }}>
+                Đang tải...
+              </span>
+            ) : error ? (
+              <span className="summary-status" style={{ color: '#64748b' }}>
+                —
+              </span>
+            ) : (
+              <span className="summary-status" style={{ color: activeBadge.color }}>
+                ● {activeBadge.label}
+              </span>
+            )}
           </div>
           <div className="summary-item">
             <span className="summary-label">Cập nhật:</span>
-            <span className="summary-value">{formatUpdatedAt(latestUpdatedAt)}</span>
+            <span className="summary-value">
+              {loading ? 'Đang tải...' : error ? '—' : formatUpdatedAt(latestUpdatedAt)}
+            </span>
           </div>
         </div>
 
