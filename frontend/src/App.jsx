@@ -335,6 +335,7 @@ export default function App() {
             initialPeriodType={periodType}
             sourceMeta={currentSourceMeta}
             selectedSource={selectedSource}
+            isModalOpen={Boolean(selectedRegion)}
             onClose={() => setIsExportOpen(false)}
           />
         )}
@@ -347,7 +348,7 @@ export default function App() {
             selectedSource={selectedSource}
             mapLevel={level}
             focusedRegion={focusedRegion}
-            isModalOpen={Boolean(selectedRegion)}
+            isModalOpen={Boolean(selectedRegion || isExportOpen)}
             onFocusRegion={handleFocusRankedRegion}
             onOpenDetail={setSelectedRegion}
             onClose={handleCloseRankings}
