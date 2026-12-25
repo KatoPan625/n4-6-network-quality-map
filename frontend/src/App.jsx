@@ -5,6 +5,7 @@ import Legend from './components/Legend'
 import RegionModal from './components/RegionModal'
 import RankingsPanel from './components/RankingsPanel'
 import ExportPopover from './components/ExportPopover'
+import CompareView from './components/CompareView'
 import { fetchKpis, fetchSources, fetchRegions, fetchKpiValues } from './api/client'
 import { getLatestUpdatedAt, isQualityKpi } from './utils/colorScale'
 import {
@@ -43,6 +44,7 @@ export default function App() {
   // Trạng thái bảng xếp hạng vùng kém và vùng đang phóng tới trên bản đồ
   const [isRankingsOpen, setIsRankingsOpen] = useState(false)
   const [isExportOpen, setIsExportOpen] = useState(false)
+  const [compareConfig, setCompareConfig] = useState(null)
   const [focusedRegion, setFocusedRegion] = useState(null)
 
   // Chuẩn hóa định dạng `at`: ngày YYYY-MM-DD, giờ YYYY-MM-DDTHH:00
@@ -291,6 +293,16 @@ export default function App() {
         onToggleRankings={handleToggleRankings}
         isExportOpen={isExportOpen}
         onToggleExport={() => setIsExportOpen((open) => !open)}
+        isCompareOpen={Boolean(compareConfig)}
+        onOpenCompare={() =>
+          setCompareConfig({
+            kpi: selectedKpi,
+            level,
+            periodType,
+            at: cleanAt,
+            regionCode: '',
+          })
+        }
       />
 
       {/* Thông báo lỗi gộp nếu có (không ghi đè lẫn nhau) */}
@@ -337,7 +349,7 @@ export default function App() {
             initialPeriodType={periodType}
             sourceMeta={currentSourceMeta}
             selectedSource={selectedSource}
-            isModalOpen={Boolean(selectedRegion)}
+            isModalOpen={Boolean(selectedRegion || compareConfig)}
             onClose={() => setIsExportOpen(false)}
           />
         )}
@@ -350,7 +362,7 @@ export default function App() {
             selectedSource={selectedSource}
             mapLevel={level}
             focusedRegion={focusedRegion}
-            isModalOpen={Boolean(selectedRegion || isExportOpen)}
+            isModalOpen={Boolean(selectedRegion || isExportOpen || compareConfig)}
             onFocusRegion={handleFocusRankedRegion}
             onOpenDetail={setSelectedRegion}
             onClose={handleCloseRankings}
@@ -373,7 +385,32 @@ export default function App() {
           }
           currentSource={selectedSource}
           sourceMeta={currentSourceMeta}
+          onCompareRegion={(cfg) => {
+            setSelectedRegion(null)
+            setCompareConfig({
+              kpi: cfg.kpi,
+              level: cfg.level,
+              periodType: cfg.periodType,
+              at: cleanAt,
+              regionCode: cfg.regionCode,
+            })
+          }}
           onClose={() => setSelectedRegion(null)}
+        />
+      )}
+
+      {/* Modal so sánh hai mốc thời gian (#50) */}
+      {compareConfig && (
+        <CompareView
+          kpis={kpis}
+          initialKpi={compareConfig.kpi}
+          initialLevel={compareConfig.level}
+          initialPeriodType={compareConfig.periodType}
+          initialAt={compareConfig.at}
+          initialRegionCode={compareConfig.regionCode}
+          sourceMeta={currentSourceMeta}
+          selectedSource={selectedSource}
+          onClose={() => setCompareConfig(null)}
         />
       )}
     </div>

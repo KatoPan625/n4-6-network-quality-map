@@ -193,3 +193,33 @@ export async function exportKpiCsv({
 
   return { blob, filename }
 }
+
+/**
+ * So sánh 1 KPI giữa hai mốc thời gian (a và b) qua GET /api/v1/compare
+ */
+export async function fetchCompare({
+  kpi,
+  a,
+  b,
+  level = 'province',
+  periodType = 'day',
+  region = null,
+  source,
+}) {
+  const params = new URLSearchParams({
+    kpi,
+    a,
+    b,
+    level,
+    period_type: periodType,
+  })
+  if (source) params.set('source', source)
+  if (region) params.append('region', region)
+
+  const res = await fetch(`${BASE_URL}/api/v1/compare?${params.toString()}`)
+  if (!res.ok) {
+    const rawText = await res.text()
+    throw new Error(parseErrorDetail(rawText, res.status, 'Lỗi tải dữ liệu so sánh'))
+  }
+  return res.json()
+}

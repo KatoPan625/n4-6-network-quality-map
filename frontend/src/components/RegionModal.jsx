@@ -36,6 +36,7 @@ export default function RegionModal({
   currentAtItem,
   currentSource,
   sourceMeta,
+  onCompareRegion,
   onClose,
 }) {
   const [selectedKpi, setSelectedKpi] = useState(currentKpi)
@@ -398,6 +399,22 @@ export default function RegionModal({
           <div className="control-group modal-unit-pill">
             <span>Đơn vị:</span>
             <span className="badge badge-unit">{activeKpiMeta?.unit || 'N/A'}</span>
+            {onCompareRegion && (
+              <button
+                type="button"
+                className="btn-compare-inline"
+                onClick={() =>
+                  onCompareRegion({
+                    regionCode,
+                    level: region?.properties?.region_level || 'province',
+                    kpi: selectedKpi,
+                    periodType,
+                  })
+                }
+              >
+                So sánh mốc khác
+              </button>
+            )}
           </div>
         </div>
 

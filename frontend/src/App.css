@@ -1212,7 +1212,7 @@
   top: 12px;
   right: 14px;
   z-index: 1250;
-  width: 360px;
+  width: 410px;
   max-width: calc(100vw - 28px);
   max-height: calc(100% - 28px);
   overflow-y: auto;
@@ -1259,8 +1259,12 @@
 
 .export-row {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1.25fr 0.75fr;
   gap: 8px;
+}
+
+.export-row .seg-btn {
+  white-space: nowrap;
 }
 
 .export-hint {
@@ -1326,4 +1330,154 @@
   justify-content: flex-end;
   gap: 8px;
   margin-top: 2px;
+}
+
+/* 8. Modal So sánh hai mốc thời gian (#50) */
+.btn-compare-inline {
+  margin-left: 8px;
+  background: #0f172a;
+  color: #38bdf8;
+  border: 1px solid #0284c7;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn-compare-inline:hover {
+  background: #0284c7;
+  color: #ffffff;
+}
+
+.compare-modal {
+  width: 1080px;
+  max-width: 96vw;
+  max-height: 92vh;
+}
+
+.compare-controls {
+  padding: 10px 18px;
+  background: #f1f5f9;
+  border-bottom: 1px solid #e2e8f0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  align-items: center;
+}
+
+.compare-body {
+  padding: 14px 18px;
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.compare-section-title {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #334155;
+  margin-bottom: 6px;
+}
+
+.compare-chart-wrap {
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: #ffffff;
+}
+
+.compare-chart-container {
+  height: 230px;
+  width: 100%;
+}
+
+.compare-chart-note {
+  margin-top: 6px;
+  font-size: 0.72rem;
+  color: #64748b;
+  font-style: italic;
+}
+
+.compare-table-wrap {
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  overflow: auto;
+  max-height: 300px;
+}
+
+.compare-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.78rem;
+}
+
+.compare-table th,
+.compare-table td {
+  padding: 7px 10px;
+  border-bottom: 1px solid #e2e8f0;
+  text-align: left;
+  vertical-align: middle;
+}
+
+.compare-table th {
+  position: sticky;
+  top: 0;
+  background: #f8fafc;
+  color: #334155;
+  font-weight: 700;
+  z-index: 1;
+}
+
+.mono-cell {
+  font-family: Consolas, monospace;
+  color: #64748b;
+}
+
+.compare-val-cell {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.compare-partial-tag {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #b45309;
+  background: #fef3c7;
+  border: 1px solid #f59e0b;
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+
+.compare-missing-pill {
+  display: inline-block;
+  font-size: 0.72rem;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-weight: 600;
+}
+
+.compare-pct,
+.compare-trend {
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.compare-error-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 24px;
+  background: #fef2f2;
+  color: #b91c1c;
+  border: 1px solid #fca5a5;
+  border-radius: 8px;
+  font-size: 0.85rem;
 }
