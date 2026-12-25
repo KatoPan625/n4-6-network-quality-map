@@ -23,7 +23,7 @@ Khi đổi KPI, đơn vị, ngưỡng hay API, cập nhật `docs/SCHEMA.md` ho�
 
 - **Backend** (trong `backend/`, cần CSDL đang chạy và đã nạp dữ liệu thử): `uv run pytest`, `uv run ruff check .`, `uv run ruff format --check .`. Đổi API thì cập nhật `docs/api-contract.md`, chạy lại `scripts/export_openapi.py` và bộ Bruno (xem [backend/README.md](backend/README.md)).
 - **Schema** (`db/`): chạy lại toàn bộ file SQL trên CSDL trống với `-v ON_ERROR_STOP=1`.
-- **Dữ liệu** (trong `backend/`): `uv run python scripts/qa_simulation.py` và `uv run python scripts/verify_aggregation.py`, mọi mục phải đạt.
+- **Dữ liệu** (trong `backend/`): `uv run python scripts/qa_simulation.py` và `uv run python scripts/verify_aggregation.py`, mọi mục phải đạt. `verify_aggregation.py` cần cả `SIM-4G-2026-10` và `BE-SAMPLE`; thiếu `BE-SAMPLE` thì chạy `uv run python scripts/load_sample.py` trước.
 - **Frontend** (trong `frontend/`): `npm ci`, `npm run lint`, `npm run build`; mở thử bản đồ với Backend đang chạy.
 - Ghi tệp văn bản bằng UTF-8 không BOM (Bruno không đọc được BOM).
 
