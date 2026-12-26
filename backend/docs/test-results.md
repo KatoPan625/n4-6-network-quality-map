@@ -28,7 +28,7 @@ Các tiêu chí và kịch bản kiểm thử chi tiết được quy định t�
 |---|---:|---|
 | QA dữ liệu mô phỏng | 41/41 PASS (lần chạy 11/12) | PASS |
 | Pytest | 50/50 PASS (12/12) | PASS |
-| Bruno | 15/15 Tests PASS (12/12) | PASS |
+| Bruno | 17/17 Tests PASS, 56/56 Assertions PASS (26/12) | PASS |
 | Ruff check | All checks passed! (12/12) | PASS |
 | Ruff format | 25 files already formatted (12/12) | PASS |
 | Kiểm tra tổng hợp độc lập | 15/15 trường hợp, 0 sai lệch (12/12) | PASS |
@@ -39,7 +39,7 @@ Các tiêu chí và kịch bản kiểm thử chi tiết được quy định t�
 
 Các kết quả được ghi nhận từ những lần chạy thực tế có log hoặc file minh chứng tương ứng.
 
-Bruno ngày 12/12 đã chạy collection hiện tại gồm 15 request. Kết quả lần chạy trước 11/11 không còn được dùng làm kết quả hiện tại.
+Bruno ngày 26/12/2026 đã chạy collection gồm 17 request: 17/17 Tests PASS, 56/56 Assertions PASS, 0 request lỗi. Log: `evidence/bruno_run_issue40_20261226.txt`.
 
 Các hạng mục chưa thực hiện hoặc chưa có minh chứng tương ứng không được đánh dấu PASS.
 
@@ -101,16 +101,16 @@ Log: `evidence/pytest_run.txt`.
 
 Collection kiểm thử API được lưu tại `backend/bruno`.
 
-Kết quả chạy collection ngày 12/12/2026:
+Kết quả chạy collection ngày 26/12/2026:
 
 | Chỉ tiêu | Kết quả |
 |---|---:|
-| Tổng request | 15 |
-| Request Passed | 15 |
+| Tổng request | 17 |
+| Request Passed | 17 |
 | Request Failed | 0 |
-| Tests | 15/15 |
-| Assertions | 0/0 |
-| Thời gian chạy | 3.150 ms |
+| Tests | 17/17 |
+| Assertions | 56/56 |
+| Thời gian chạy | 3.638 ms |
 | Exit code | 0 |
 
 **Trạng thái: PASS.**
@@ -122,17 +122,22 @@ Collection bao gồm các nhóm kiểm thử:
 - Danh sách tỉnh, phường.
 - Giá trị KPI theo giờ và ngày.
 - Chi tiết KPI theo khu vực.
-- So sánh KPI.
+- So sánh KPI, bao gồm sự hiện diện của `reason_a` và `reason_b`.
 - Kiểm tra KPI không hợp lệ.
 - Kiểm tra tham số thời gian không hợp lệ.
 - Rankings và trường hợp không hỗ trợ xếp hạng theo traffic.
 - CSV Export và trường hợp thiếu tham số `to`.
+- Trạng thái `partial` của KPI cấp phường theo giờ và ngày.
 
 Các request trả về HTTP 404 hoặc 422 trong những trường hợp kiểm thử lỗi được tính PASS khi đúng với kết quả kỳ vọng của kịch bản.
 
-**Lưu ý:** Bruno ghi nhận 15/15 Tests PASS nhưng Assertions là 0/0. Không diễn giải kết quả này thành 15 assertions đã được thực thi.
+**Lưu ý:** Lần chạy có xuất hiện thông báo QuickJS engine crashed during cleanup; Bruno ghi nhận quá trình chạy không bị ảnh hưởng. Execution Summary vẫn PASS và exit code bằng 0.
 
-Log: `evidence/bruno_run.txt`.
+Lệnh chạy: `bru.cmd run -r --env local`.
+
+Commit nền lúc kiểm thử: `5e0d236`.
+
+Log: `evidence/bruno_run_issue40_20261226.txt`.
 
 ### 4.3. Ruff
 
@@ -387,11 +392,11 @@ Các minh chứng frontend và video demo tích hợp sẽ được bổ sung sa
 
 ## 11. Kết luận
 
-Tại ngày 12/12/2026, các kết quả kiểm thử đã có minh chứng gồm:
+Tại ngày 26/12/2026, tài liệu được cập nhật thêm kết quả Bruno API; các kết quả kiểm thử trước đó vẫn giữ theo ngày chạy và minh chứng tương ứng:
 
 - QA dữ liệu mô phỏng: 41/41 PASS (lần chạy đã ghi nhận ngày 11/12).
 - Pytest: 50/50 PASS, 1 cảnh báo.
-- Bruno: 15/15 Tests PASS, exit code 0.
+- Bruno: 17/17 Tests PASS, 56/56 Assertions PASS, exit code 0 (chạy ngày 26/12).
 - Ruff check: PASS.
 - Ruff format: PASS, 25 files đã đúng định dạng.
 - Đối chiếu độc lập: 15/15 trường hợp không có sai lệch.
@@ -419,3 +424,4 @@ Benchmark hiện tại cho thấy hai chỉ tiêu p50 của API `/regions` cấp
 | 1.0 | 11/12/2026 | Tạo tài liệu tổng hợp kết quả kiểm thử ban đầu |
 | 1.1 | 11/12/2026 | Cập nhật kết quả QA 41/41, Pytest 30/30, Bruno 11/11, Ruff, benchmark, Git history và danh sách minh chứng thực tế |
 | 1.2 | 12/12/2026 | Cập nhật Pytest 50/50, Bruno 15/15, Ruff, đối chiếu độc lập 15/15, Rankings và kết quả kiểm thử CSV Export |
+| 1.3 | 26/12/2026 | Cập nhật Bruno 17/17 Tests, 56/56 Assertions; bổ sung kiểm thử trạng thái partial theo giờ và ngày; lưu log Issue #40 |

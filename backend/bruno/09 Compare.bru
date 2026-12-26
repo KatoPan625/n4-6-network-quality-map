@@ -5,9 +5,17 @@ meta {
 }
 
 get {
-  url: {{baseUrl}}/api/v1/compare?kpi=cssr&a=2026-10-01&b=2026-10-30
+  url: {{baseUrl}}/api/v1/compare?kpi=cssr&level=province&source=SIM-4G-2026-10&a=2026-10-01&b=2026-10-02
   body: none
   auth: none
+}
+
+params:query {
+  kpi: cssr
+  level: province
+  source: SIM-4G-2026-10
+  a: 2026-10-01
+  b: 2026-10-02
 }
 
 assert {
