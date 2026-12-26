@@ -392,6 +392,63 @@ def rankings(
     }
 
 
+@router.get("/data-gaps")
+def data_gaps(
+    session: SessionDep,
+    level: Level = "ward",
+    from_: FromDay = None,
+    to: ToDay = None,
+    limit: Annotated[int, Query(ge=1, le=50)] = 10,
+    region: RegionFilter = None,
+    source: SourceParam = None,
+) -> dict:
+    """Cac dot mat so lieu: chuoi gio lien tiep vung co cell khong gui traffic.
+
+    Mat so lieu chua chac la mat song. Dot giao voi khoang chon van tra du gio bat dau/ket thuc
+    va so lieu cua ca dot; `ongoing` = dot keo toi hoac qua cuoi khoang chon.
+    """
+    s = get_source(session, source)
+    lo, hi = day_range(from_, to, s)
+    check_regions(session, region, level)
+    # Gop dot tren ca nguon truoc, loc khoang sau: loc truoc se cat sai gio bat dau cua dot
+    rows = session.execute(
+        text(
+            "WITH h AS ("
+            " SELECT region_code, region_name, period_start, cells_reported, cells_total,"
+            " updated_at, period_start - INTERVAL '1 hour' * row_number() OVER"
+            "  (PARTITION BY region_code ORDER BY period_start) AS run"
+            " FROM mv_region_kpi"
+            " WHERE source_code = :src AND kpi_code = 'traffic' AND region_level = :lvl"
+            f" AND cells_reported < cells_total AND {region_filter()}),"
+            " g AS ("
+            ' SELECT region_code, region_name, MIN(period_start) AS "start",'
+            " MAX(period_start) + INTERVAL '1 hour' AS \"end\", COUNT(*)::int AS hours,"
+            " SUM(cells_total - cells_reported)::int AS cell_hours_missing,"
+            " MIN(cells_reported) AS min_cells_reported, MAX(cells_total) AS cells_total,"
+            " MAX(updated_at) AS updated_at"
+            " FROM h GROUP BY region_code, region_name, run)"
+            ' SELECT region_code, region_name, "start", "end", hours, cell_hours_missing,'
+            ' min_cells_reported, cells_total, "end" >= :t1 AS ongoing, updated_at'
+            ' FROM g WHERE "start" < :t1 AND "end" > :t0'
+            ' ORDER BY cell_hours_missing DESC, "start", region_code LIMIT :limit'
+        ),
+        {
+            "src": s["source_code"],
+            "lvl": level,
+            "t0": day_start(lo),
+            "t1": day_start(hi) + timedelta(days=1),
+            "regions": region,
+            "limit": limit,
+        },
+    ).mappings()
+    return {
+        "source": s,
+        "level": level,
+        "period": {"from": lo, "to": hi},
+        "items": [dict(r) for r in rows],
+    }
+
+
 EXPORT_COLUMNS = [
     "region_code", "region_name", "kpi_code", "unit", "period_type", "period", "value",
     "status", "reason", "quality_level", "threshold_type", "cells_reported", "cells_total",

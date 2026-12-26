@@ -91,10 +91,45 @@ $reqs = @(
       'expect(lines.length).to.equal(35);',
       'expect(lines[1]).to.contain(",SIM-4G-2026-10,simulated,");',
       'expect(lines[0]).to.not.match(/\b(cell_code|cell_id|latitude|longitude|lat|lon|imsi|msisdn)\b/);')),
+  
   @("15 Exports thieu to 422", "/api/v1/exports?kpi=cssr&from=2026-10-01", 422,
     @('res.body.detail: isDefined'),
-    @('expect(res.getBody().detail).to.be.a("string").and.not.empty;'))
+    @('expect(res.getBody().detail).to.be.a("string").and.not.empty;')),
+
+  @("16 KPI values gio partial", "/api/v1/kpi-values?kpi=cssr&at=2026-10-02T20:00:00&level=ward&period_type=hour&region=25747&source=SIM-4G-2026-10", 200,
+    ($srcAsserts + @('res.body.items.length: eq 1')),
+    @('const body = res.getBody();',
+      'expect(body.level).to.equal("ward");',
+      'expect(body.items[0].region_code).to.equal("25747");',
+      'expect(body.items[0].status).to.equal("partial");',
+      'expect(body.items[0].value).to.be.a("number");',
+      'expect(body.items[0].cells_reported).to.equal(1);',
+      'expect(body.items[0].cells_total).to.equal(2);',
+      'expect(body.items.every((i) => typeof i.updated_at === "string" && i.updated_at.length > 0)).to.equal(true);',
+      $noSens)),
+
+  @("17 KPI values ngay partial", "/api/v1/kpi-values?kpi=cssr&at=2026-10-02&level=ward&period_type=day&region=25747&source=SIM-4G-2026-10", 200,
+    ($srcAsserts + @('res.body.items.length: eq 1')),
+    @('const body = res.getBody();',
+      'expect(body.level).to.equal("ward");',
+      'expect(body.items[0].region_code).to.equal("25747");',
+      'expect(body.items[0].status).to.equal("partial");',
+      'expect(body.items[0].value).to.be.a("number");',
+      'expect(body.items[0].cells_reported).to.equal(2);',
+      'expect(body.items[0].cells_total).to.equal(2);',
+      'expect(body.items.every((i) => typeof i.updated_at === "string" && i.updated_at.length > 0)).to.equal(true);',
+      $noSens)),
+
+  @("18 Data gaps", "/api/v1/data-gaps?level=province&from=2026-10-02&to=2026-10-02&limit=5", 200,
+    ($srcAsserts + @('res.body.items[0].min_cells_reported: eq 0')),
+    @('const items = res.getBody().items;',
+      'expect(items[0].region_code).to.equal("01");',
+      $src,
+      'expect(items.every((i) => i.hours >= 1 && i.start < i.end && i.min_cells_reported < i.cells_total)).to.equal(true);',
+      'expect(items.every((i, k) => k === 0 || items[k - 1].cell_hours_missing >= i.cell_hours_missing)).to.equal(true);',
+      $hasUpdated, $noSens))
 )
+
 $i = 0
 foreach ($r in $reqs) {
   $i++
