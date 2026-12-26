@@ -118,7 +118,16 @@ $reqs = @(
       'expect(body.items[0].cells_reported).to.equal(2);',
       'expect(body.items[0].cells_total).to.equal(2);',
       'expect(body.items.every((i) => typeof i.updated_at === "string" && i.updated_at.length > 0)).to.equal(true);',
-      $noSens))
+      $noSens)),
+
+  @("18 Data gaps", "/api/v1/data-gaps?level=province&from=2026-10-02&to=2026-10-02&limit=5", 200,
+    ($srcAsserts + @('res.body.items[0].min_cells_reported: eq 0')),
+    @('const items = res.getBody().items;',
+      'expect(items[0].region_code).to.equal("01");',
+      $src,
+      'expect(items.every((i) => i.hours >= 1 && i.start < i.end && i.min_cells_reported < i.cells_total)).to.equal(true);',
+      'expect(items.every((i, k) => k === 0 || items[k - 1].cell_hours_missing >= i.cell_hours_missing)).to.equal(true);',
+      $hasUpdated, $noSens))
 )
 
 $i = 0
