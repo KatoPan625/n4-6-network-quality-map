@@ -1,0 +1,33 @@
+meta {
+  name: 17 KPI values ngay partial
+  type: http
+  seq: 17
+}
+
+get {
+  url: {{baseUrl}}/api/v1/kpi-values?kpi=cssr&at=2026-10-02&level=ward&period_type=day&region=25747&source=SIM-4G-2026-10
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.source.source_code: eq SIM-4G-2026-10
+  res.body.source.data_nature: eq simulated
+  res.body.items.length: eq 1
+}
+
+tests {
+  test("status 200", function() {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.level).to.equal("ward");
+    expect(body.items[0].region_code).to.equal("25747");
+    expect(body.items[0].status).to.equal("partial");
+    expect(body.items[0].value).to.be.a("number");
+    expect(body.items[0].cells_reported).to.equal(2);
+    expect(body.items[0].cells_total).to.equal(2);
+    expect(body.items.every((i) => typeof i.updated_at === "string" && i.updated_at.length > 0)).to.equal(true);
+    expect(JSON.stringify(res.getBody())).to.not.match(/"(cell_code|cell_id|latitude|longitude|lat|lon|imsi|msisdn)"\s*:/);
+  });
+}
