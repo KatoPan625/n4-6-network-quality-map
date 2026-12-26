@@ -1,6 +1,6 @@
 # N4.6 — Bản đồ số hiển thị chất lượng mạng theo khu vực
 
-Dự án học kỳ doanh nghiệp UTH – VNPT NET. Nhóm xây dựng bản đồ web hiển thị KPI chất lượng **mạng di động 4G**, tính ở cấp cell rồi tổng hợp lên tỉnh/thành và phường/xã, theo giờ và theo ngày. Người dùng là nhân viên kỹ thuật giám sát hệ thống. Bản đồ hỗ trợ lọc, xem chi tiết và xếp hạng vùng chất lượng kém. API đã có so sánh hai mốc thời gian và xuất CSV; màn hình cho hai chức năng này đang làm.
+Dự án học kỳ doanh nghiệp UTH – VNPT NET. Nhóm xây dựng bản đồ web hiển thị KPI chất lượng **mạng di động 4G**, tính ở cấp cell rồi tổng hợp lên tỉnh/thành và phường/xã, theo giờ và theo ngày. Người dùng là nhân viên kỹ thuật giám sát hệ thống. Bản đồ hỗ trợ lọc, xem chi tiết, xếp hạng vùng chất lượng kém, so sánh hai mốc thời gian và xuất CSV.
 
 ## Phạm vi đã chốt
 
@@ -49,6 +49,18 @@ Mở http://localhost:5173. Bản đồ lấy dữ liệu qua proxy `/api` sang 
 - Cổng 8080 bị chiếm: tắt chương trình đang dùng cổng này rồi chạy lại script.
 - Chạy lại `load_regions.py` thì khởi động lại Backend (ranh giới được giữ trong bộ nhớ).
 
+**Dựng thêm một bản sao trên máy đã chạy dự án**
+
+Hai bản sao dùng chung tên container, cổng và CSDL, nên mỗi lúc chỉ chạy được một bản. Nếu dựng thẳng, bản mới dùng lại CSDL cũ và mật khẩu mới trong `.env` không đăng nhập được. Trong `backend/` của bản sao mới, chạy các lệnh sau trong cùng một cửa sổ PowerShell:
+
+```powershell
+docker rm -f n46-frontend n46-api n46-postgis   # chỉ gỡ container, dữ liệu cũ vẫn còn trong volume
+$env:COMPOSE_PROJECT_NAME = "n46moi"            # tạo CSDL riêng cho bản sao này
+powershell -ExecutionPolicy RemoteSigned -File scripts\setup_demo.ps1
+```
+
+Mở cửa sổ PowerShell mới thì đặt lại biến này trước khi chạy `docker compose`. Quay về bản cũ: chạy lại lệnh `docker rm` ở trên, mở cửa sổ mới không đặt biến, rồi chạy `docker compose --profile demo up -d --build --wait` trong `backend/` của bản cũ.
+
 Kiểm thử Backend (pytest, Bruno, đo thời gian phản hồi): [backend/README.md](backend/README.md).
 
 ## Nhóm
@@ -67,7 +79,7 @@ Kiểm thử Backend (pytest, Bruno, đo thời gian phản hồi): [backend/REA
 | `backend/` | FastAPI + PostgreSQL 17/PostGIS 3.5.2. Hướng dẫn chạy: [backend/README.md](backend/README.md); hợp đồng API: [backend/docs/api-contract.md](backend/docs/api-contract.md) |
 | `db/` | SQL schema chính thức, ngưỡng chất lượng và script refresh materialized view |
 | `docs/` | [Thiết kế giải pháp](docs/DESIGN.md), [thiết kế CSDL](docs/SCHEMA.md), [kịch bản ca giám sát](docs/KICH_BAN_GIAM_SAT.md), mẫu báo cáo dùng chung |
-| `frontend/` | Bản đồ web tương tác: hiển thị KPI theo tỉnh/phường, bộ lọc, chú giải, màn hình chi tiết, bảng xếp hạng. Hướng dẫn: [frontend/README.md](frontend/README.md) |
+| `frontend/` | Bản đồ web tương tác: hiển thị KPI theo tỉnh/phường, bộ lọc, chú giải, màn hình chi tiết, bảng xếp hạng, so sánh hai mốc, xuất CSV. Hướng dẫn: [frontend/README.md](frontend/README.md) |
 | `backend/scripts/` | Nạp ranh giới, sinh dữ liệu mô phỏng `SIM-4G-2026-10` (`generate_simulation.py`) và kiểm tra dữ liệu (`qa_simulation.py`) |
 
 Quy trình nhận việc, mở PR và kiểm tra: [CONTRIBUTING.md](CONTRIBUTING.md).
