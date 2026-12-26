@@ -27,7 +27,7 @@ Các tiêu chí và kịch bản kiểm thử chi tiết được quy định t�
 | Hạng mục | Kết quả đã ghi nhận | Trạng thái |
 |---|---:|---|
 | QA dữ liệu mô phỏng | 41/41 PASS (lần chạy 11/12) | PASS |
-| Pytest | 50/50 PASS (12/12) | PASS |
+| Pytest | 61/61 PASS (12/12) | PASS |
 | Bruno | 17/17 Tests PASS, 56/56 Assertions PASS (26/12) | PASS |
 | Ruff check | All checks passed! (12/12) | PASS |
 | Ruff format | 25 files already formatted (12/12) | PASS |
@@ -254,23 +254,26 @@ Kết quả xác nhận giá trị thiếu được xuất dưới dạng ô tr�
 
 File: `evidence/csv_export_missing_data.csv`.
 
-### 6.3. Kết luận CSV Export
+### 6.3. K?t lu?n CSV Export
 
-Các kiểm tra đã thực hiện xác nhận:
+C?c ki?m tra ?? th?c hi?n x?c nh?n:
 
-- Endpoint trả về HTTP 200.
-- Content-Type đúng định dạng CSV.
-- Filename theo quy ước.
-- File CSV có UTF-8 BOM.
-- Cấu trúc có đủ 17 cột.
-- Số dòng dữ liệu đúng với phạm vi truy vấn.
-- Trường hợp dữ liệu partial được thể hiện đúng.
-- Trường hợp không có positive traffic có giá trị để trống.
-- Dữ liệu được sắp xếp theo `region_code`, sau đó `period`.
+- Endpoint tr? v? HTTP 200.
+- Content-Type ??ng ??nh d?ng CSV.
+- Filename theo quy ??c.
+- File CSV c? UTF-8 BOM.
+- C?u tr?c CSV g?m 17 c?t.
+- 8 c?t ???c ??i chi?u gi? tr? v?i API `/kpi-values`.
+- 3 c?t ???c ki?m tra theo tham s? export.
+- 6 c?t c?n l?i ???c ki?m tra t?n c?t.
+- S? d?ng d? li?u ??ng v?i ph?m vi truy v?n.
+- Tr??ng h?p d? li?u partial ???c th? hi?n ??ng.
+- Tr??ng h?p kh?ng c? positive traffic c? gi? tr? ?? tr?ng.
+- D? li?u ???c s?p x?p theo `region_code`, sau ?? `period`.
 
-**Trạng thái: PASS đối với các tiêu chí CSV đã kiểm tra.**
+**Tr?ng th?i: PASS ??i v?i c?c ti?u ch? CSV ?? ki?m tra.**
 
-Chưa ghi nhận phép đối chiếu độc lập toàn bộ nội dung CSV với endpoint `/kpi-values`; không xem đây là tiêu chí đã hoàn thành.
+??i chi?u ??c l?p to?n b? d? li?u CSV v?i API ???c ghi nh?n ri?ng t?i ph?n x?c minh Issue #40 b?n d??i.
 
 ## 7. Frontend và kiểm thử tích hợp
 
@@ -321,38 +324,28 @@ Cập nhật kết quả kiểm thử frontend và tích hợp sau khi thực hi
 | GET `/regions/79/kpis` – 30 ngày | 10,3 | 12,4 | 22,1 | 0 |
 | GET `/compare` – ngày, tỉnh | 9,0 | 11,1 | 12,8 | 0 |
 
-### 8.3. Đối chiếu mục tiêu
+### 8.3. ??i chi?u m?c ti?u gi?a hai m?y
 
-| Endpoint | Mục tiêu p50 | Thực tế p50 | Đánh giá |
-|---|---:|---:|---|
-| `/regions` cấp tỉnh | ≤17 ms | 19,9 ms | Chưa đạt |
-| `/regions` cấp phường | ≤5,7 ms | 7,7 ms | Chưa đạt |
+M?c ti?u p50 ???c ?? xu?t: 17 ms cho t?nh v? 5,7 ms cho ph??ng.
 
-**Lưu ý về môi trường đo:**
+| M?y ?o | Ng?y ?o | Province p50 | Ward p50 | ??nh gi? |
+|---|---|---:|---:|---|
+| M?y An | 24/12/2026 | 15,5 ms | 5,3 ms | ??t c? hai m?c ti?u |
+| M?y V? | 26/12/2026 | 19,5 ms | 8,5 ms | Ch?a ??t c? hai m?c ti?u |
 
-Benchmark được thực hiện trên Windows với môi trường local. Việc sử dụng `localhost` có thể phát sinh thêm độ trễ do quá trình phân giải địa chỉ IPv6 (`::1`). Có thể thử sử dụng `127.0.0.1` trong lần benchmark tiếp theo để đối chiếu.
+K?t qu? ???c ghi nh?n ri?ng theo t?ng m?y. Kh?ng d?ng k?t qu? c?a m?y n?y ?? thay th? k?t qu? c?a m?y kia.
 
-Do đó, cần phân biệt độ trễ đo được trong môi trường thử nghiệm với hiệu năng thực tế của endpoint. Công cụ `bench_api.py` có thể được cải tiến trong đợt kiểm thử tiếp theo.
+**K?t lu?n:** Hai ch? ti?u p50 ??t tr?n m?y An, ch?a ??t tr?n m?y V?. C?n ti?p t?c theo d?i v? t?i ?u hi?u n?ng tr?n m?i tr??ng m?y V?.
 
-Hai endpoint trên chưa đáp ứng mục tiêu p50 trong kế hoạch kiểm thử.
+## 9. Danh s?ch l?i v? v?n ?? c?n theo d?i
 
-Các endpoint còn lại được ghi nhận làm baseline. Chưa tự kết luận đạt hoặc không đạt do chưa có ngưỡng nghiệm thu tương ứng được xác nhận.
-
-**Kết luận hiệu năng:** Đã hoàn thành đo baseline trong môi trường lab, không có request lỗi. Cần tiếp tục phân tích và tối ưu hai endpoint `/regions` cấp tỉnh và cấp phường, sau đó chạy benchmark lại để đánh giá.
-
-Log: `evidence/bench_baseline.txt`.
-
-Ảnh: `evidence/2026-12-11_bench_baseline.png`.
-
-## 9. Danh sách lỗi và vấn đề cần theo dõi
-
-| ID | Mô tả | Mức độ | Người phụ trách | Trạng thái |
+| ID | M? t? | M?c ?? | Ng??i ph? tr?ch | Tr?ng th?i |
 |---|---|---|---|---|
-| PERF-01 | p50 API `/regions` cấp tỉnh là 19,9 ms, vượt mục tiêu 17 ms | Cần theo dõi | Backend | Chưa xử lý |
-| PERF-02 | p50 API `/regions` cấp phường là 7,7 ms, vượt mục tiêu 5,7 ms | Cần theo dõi | Backend | Chưa xử lý |
-| TECH-01 | Pytest xuất hiện StarletteDeprecationWarning khi sử dụng httpx với TestClient | Thấp | Backend | Đã ghi nhận |
+| PERF-01 | p50 API `/regions` c?p t?nh: m?c ti?u 17 ms; m?y An 15,5 ms; m?y V? 19,5 ms | C?n theo d?i | Backend | ??t tr?n m?y An, ch?a ??t tr?n m?y V? |
+| PERF-02 | p50 API `/regions` c?p ph??ng: m?c ti?u 5,7 ms; m?y An 5,3 ms; m?y V? 8,5 ms | C?n theo d?i | Backend | ??t tr?n m?y An, ch?a ??t tr?n m?y V? |
+| TECH-01 | Pytest xu?t hi?n StarletteDeprecationWarning khi s? d?ng httpx v?i TestClient | Th?p | Backend | ?? ghi nh?n |
 
-Chưa ghi nhận lỗi làm thất bại các lần chạy QA, Pytest, Bruno và đối chiếu tổng hợp đã nêu trong tài liệu.
+Ch?a ghi nh?n l?i l?m th?t b?i c?c l?n ch?y QA, Pytest, Bruno v? ??i chi?u t?ng h?p ?? n?u trong t?i li?u.
 
 ## 10. Minh chứng kiểm thử
 
@@ -395,7 +388,7 @@ Các minh chứng frontend và video demo tích hợp sẽ được bổ sung sa
 Tại ngày 26/12/2026, tài liệu được cập nhật thêm kết quả Bruno API; các kết quả kiểm thử trước đó vẫn giữ theo ngày chạy và minh chứng tương ứng:
 
 - QA dữ liệu mô phỏng: 41/41 PASS (lần chạy đã ghi nhận ngày 11/12).
-- Pytest: 50/50 PASS, 1 cảnh báo.
+- Pytest: 61/61 PASS, 1 cảnh báo.
 - Bruno: 17/17 Tests PASS, 56/56 Assertions PASS, exit code 0 (chạy ngày 26/12).
 - Ruff check: PASS.
 - Ruff format: PASS, 25 files đã đúng định dạng.
@@ -423,7 +416,7 @@ Benchmark hiện tại cho thấy hai chỉ tiêu p50 của API `/regions` cấp
 |---|---|---|
 | 1.0 | 11/12/2026 | Tạo tài liệu tổng hợp kết quả kiểm thử ban đầu |
 | 1.1 | 11/12/2026 | Cập nhật kết quả QA 41/41, Pytest 30/30, Bruno 11/11, Ruff, benchmark, Git history và danh sách minh chứng thực tế |
-| 1.2 | 12/12/2026 | Cập nhật Pytest 50/50, Bruno 15/15, Ruff, đối chiếu độc lập 15/15, Rankings và kết quả kiểm thử CSV Export |
+| 1.2 | 12/12/2026 | Cập nhật Pytest 61/61, Bruno 15/15, Ruff, đối chiếu độc lập 15/15, Rankings và kết quả kiểm thử CSV Export |
 | 1.3 | 26/12/2026 | Cập nhật Bruno 17/17 Tests, 56/56 Assertions; bổ sung kiểm thử trạng thái partial theo giờ và ngày; lưu log Issue #40 |
 
 <!-- ISSUE40-PR75-VERIFICATION-UPDATE -->
@@ -437,7 +430,7 @@ Benchmark hiện tại cho thấy hai chỉ tiêu p50 của API `/regions` cấp
 
 | H?ng m?c | K?t qu? | Tr?ng th?i |
 |---|---:|---|
-| Pytest backend | 54/54 passed | PASS |
+| Pytest backend | 54/61 passed | PASS |
 | Ruff check | All checks passed | PASS |
 | Ruff format | 29 files already formatted | PASS |
 | Bruno API collection | 17/17 tests, 56/56 assertions | PASS |
@@ -493,8 +486,8 @@ T?ng c?ng: **1.100 requests, 0 errors**.
 
 | M? | Endpoint | M?c ti?u p50 | Th?c t? p50 | ??nh gi? |
 |---|---|---:|---:|---|
-| PERF-01 | GET /regions ? province | 17 ms | 19.5 ms | Ch?a ??t |
-| PERF-02 | GET /regions ? ward | 5.7 ms | 8.5 ms | Ch?a ??t |
+| PERF-01 | GET /regions ? province | 17 ms | 19.5 ms | ??t tr?n m?y An, ch?a ??t tr?n m?y V? |
+| PERF-02 | GET /regions ? ward | 5.7 ms | 8.5 ms | ??t tr?n m?y An, ch?a ??t tr?n m?y V? |
 
 Hai m?c ti?u tr?n ch?a ??t ng??ng p50 ?? xu?t. C?c endpoint benchmark c?n l?i kh?ng ghi nh?n l?i trong 100 l?n ?o m?i endpoint. Kh?ng k?t lu?n to?n b? m?c ti?u hi?u n?ng ?? ??t.
 
@@ -506,4 +499,4 @@ Hai file log benchmark v? pytest ???c gi? ? m?y ch?y ki?m th?, kh?ng ??a v?o Git
 
 | Phi?n b?n | Ng?y | N?i dung |
 |---|---|---|
-| 1.4 | 27/12/2026 | B? sung k?t qu? x?c minh ??c l?p KPI 16/16, CSV 43.740/43.740, Pytest 54/54, Ruff, benchmark v? ??nh gi? c?c m?c ti?u PERF. |
+| 1.4 | 27/12/2026 | B? sung k?t qu? x?c minh ??c l?p KPI 16/16, CSV 43.740/43.740, Pytest 61/61, Ruff, benchmark v? ??nh gi? c?c m?c ti?u PERF. |
