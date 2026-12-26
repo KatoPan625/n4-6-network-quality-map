@@ -1,4 +1,4 @@
-﻿"""Independent cell-level reconciliation for GitHub Issue #40.
+"""Independent cell-level reconciliation for GitHub Issue #40.
 
 Read-only:
 - Reads raw cell KPI values from PostgreSQL.
@@ -8,10 +8,11 @@ Read-only:
 
 import sys
 from pathlib import Path
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.stdout.reconfigure(errors="backslashreplace")
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from decimal import Decimal
 from zoneinfo import ZoneInfo
 
@@ -58,9 +59,7 @@ CASES = [
 
 
 def db_dsn():
-    return settings.database_url.replace(
-        "postgresql+psycopg", "postgresql"
-    )
+    return settings.database_url.replace("postgresql+psycopg", "postgresql")
 
 
 def as_decimal(value):
@@ -71,7 +70,7 @@ def as_decimal(value):
 
 def get_raw_inputs(conn, case):
     local_at = datetime.fromisoformat(case["at"]).replace(tzinfo=VN)
-    utc_at = local_at.astimezone(timezone.utc)
+    utc_at = local_at.astimezone(UTC)
 
     with conn.cursor() as cur:
         cur.execute(
@@ -107,9 +106,7 @@ def get_raw_inputs(conn, case):
         cell_rows = cur.fetchall()
 
         if not cell_rows:
-            raise RuntimeError(
-                f"No active cells: {case['level']} {case['region']}"
-            )
+            raise RuntimeError(f"No active cells: {case['level']} {case['region']}")
 
         cell_ids = [row[1] for row in cell_rows]
 
@@ -141,9 +138,9 @@ def calculate(kpi_code, cell_rows, raw):
     cells_total = len(cell_rows)
     reported = 0
     weighted_cells = 0
-    numerator = Decimal("0")
-    denominator = Decimal("0")
-    sum_value = Decimal("0")
+    numerator = Decimal(0)
+    denominator = Decimal(0)
+    sum_value = Decimal(0)
     input_details = []
 
     for _, cell_id, cell_code in cell_rows:
@@ -171,10 +168,7 @@ def calculate(kpi_code, cell_rows, raw):
             if valid:
                 reported += 1
 
-            weighted = (
-                valid
-                and traffic_value > 0
-            )
+            weighted = valid and traffic_value > 0
             if weighted:
                 weighted_cells += 1
                 numerator += value * traffic_value
@@ -194,20 +188,12 @@ def calculate(kpi_code, cell_rows, raw):
         expected_value = sum_value if reported else None
         aggregation_status = "ok" if expected_value is not None else "no_input"
     else:
-        expected_value = (
-            numerator / denominator if denominator > 0 else None
-        )
+        expected_value = numerator / denominator if denominator > 0 else None
         aggregation_status = (
-            "ok" if denominator > 0
-            else "no_input" if reported == 0
-            else "no_positive_traffic"
+            "ok" if denominator > 0 else "no_input" if reported == 0 else "no_positive_traffic"
         )
 
-    status = (
-        "missing" if reported == 0
-        else "partial" if reported < cells_total
-        else "ok"
-    )
+    status = "missing" if reported == 0 else "partial" if reported < cells_total else "ok"
 
     return {
         "value": expected_value,
@@ -268,30 +254,19 @@ def main():
 
                 if response.status_code != 200:
                     failed += 1
-                    print(
-                        f"FAIL {kpi_code}: API HTTP {response.status_code} "
-                        f"{response.text[:300]}"
-                    )
+                    print(f"FAIL {kpi_code}: API HTTP {response.status_code} {response.text[:300]}")
                     continue
 
                 items = response.json().get("items", [])
-                matches = [
-                    item for item in items
-                    if str(item["region_code"]) == case["region"]
-                ]
+                matches = [item for item in items if str(item["region_code"]) == case["region"]]
 
                 if len(matches) != 1:
                     failed += 1
-                    print(
-                        f"FAIL {kpi_code}: expected one API item, "
-                        f"received {len(matches)}"
-                    )
+                    print(f"FAIL {kpi_code}: expected one API item, received {len(matches)}")
                     continue
 
                 actual = matches[0]
-                value_ok = compare_value(
-                    expected["value"], actual.get("value")
-                )
+                value_ok = compare_value(expected["value"], actual.get("value"))
                 status_ok = expected["status"] == actual.get("status")
                 reason_expected = (
                     "no_positive_traffic"
@@ -299,14 +274,10 @@ def main():
                     else None
                 )
                 reason_ok = reason_expected == actual.get("reason")
-                reported_ok = (
-                    expected["cells_reported"] == actual.get("cells_reported")
-                )
+                reported_ok = expected["cells_reported"] == actual.get("cells_reported")
                 total_ok = expected["cells_total"] == actual.get("cells_total")
 
-                ok = all(
-                    (value_ok, status_ok, reason_ok, reported_ok, total_ok)
-                )
+                ok = all((value_ok, status_ok, reason_ok, reported_ok, total_ok))
 
                 if ok:
                     passed += 1
@@ -322,42 +293,21 @@ def main():
                         f"({item['traffic_status']})"
                     )
 
-                print(
-                    f"    Independent value : {expected['value']}"
-                )
-                print(
-                    f"    API value          : {actual.get('value')}"
-                )
-                print(
-                    f"    Weighted numerator : {expected['numerator']}"
-                )
-                print(
-                    f"    Weighted denominator: {expected['denominator']}"
-                )
-                print(
-                    f"    SUM value          : {expected['sum_value']}"
-                )
+                print(f"    Independent value : {expected['value']}")
+                print(f"    API value          : {actual.get('value')}")
+                print(f"    Weighted numerator : {expected['numerator']}")
+                print(f"    Weighted denominator: {expected['denominator']}")
+                print(f"    SUM value          : {expected['sum_value']}")
                 print(
                     f"    Cells reported     : {expected['cells_reported']} "
                     f"/ {expected['cells_total']}"
                 )
-                print(
-                    f"    Cells weighted     : {expected['cells_weighted']}"
-                )
-                print(
-                    f"    Status independent/API: "
-                    f"{expected['status']} / {actual.get('status')}"
-                )
-                print(
-                    f"    Aggregation status : {expected['aggregation_status']}"
-                )
-                print(
-                    f"    API reason         : {actual.get('reason')}"
-                )
+                print(f"    Cells weighted     : {expected['cells_weighted']}")
+                print(f"    Status independent/API: {expected['status']} / {actual.get('status')}")
+                print(f"    Aggregation status : {expected['aggregation_status']}")
+                print(f"    API reason         : {actual.get('reason')}")
                 if expected["value"] is not None and actual.get("value") is not None:
-                    delta = abs(
-                        expected["value"] - Decimal(str(actual["value"]))
-                    )
+                    delta = abs(expected["value"] - Decimal(str(actual["value"])))
                     print(f"    Absolute difference: {delta}")
                 else:
                     print("    Absolute difference: N/A (NULL comparison)")

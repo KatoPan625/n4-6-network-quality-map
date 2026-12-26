@@ -5,8 +5,8 @@
 - **Người phụ trách:** Vũ – Data/QA
 - **Người review kỹ thuật:** An
 - **Người review nghiệp vụ:** Đạt
-- **Phiên bản:** 1.2
-- **Ngày cập nhật:** 12/12/2026
+- **Phiên bản:** 1.4
+- **Ngày cập nhật:** 27/12/2026
 
 ---
 
@@ -425,3 +425,85 @@ Benchmark hiện tại cho thấy hai chỉ tiêu p50 của API `/regions` cấp
 | 1.1 | 11/12/2026 | Cập nhật kết quả QA 41/41, Pytest 30/30, Bruno 11/11, Ruff, benchmark, Git history và danh sách minh chứng thực tế |
 | 1.2 | 12/12/2026 | Cập nhật Pytest 50/50, Bruno 15/15, Ruff, đối chiếu độc lập 15/15, Rankings và kết quả kiểm thử CSV Export |
 | 1.3 | 26/12/2026 | Cập nhật Bruno 17/17 Tests, 56/56 Assertions; bổ sung kiểm thử trạng thái partial theo giờ và ngày; lưu log Issue #40 |
+
+<!-- ISSUE40-PR75-VERIFICATION-UPDATE -->
+
+## C?p nh?t k?t qu? x?c minh Issue #40 ? PR #75
+
+**Ngày cập nhật:** 27/12/2026
+**Ph?m vi:** ??i chi?u ??c l?p KPI t?ng h?p, CSV Export, ki?m th? v? benchmark backend.
+
+### 1. K?t qu? ki?m th?
+
+| H?ng m?c | K?t qu? | Tr?ng th?i |
+|---|---:|---|
+| Pytest backend | 54/54 passed | PASS |
+| Ruff check | All checks passed | PASS |
+| Ruff format | 29 files already formatted | PASS |
+| Bruno API collection | 17/17 tests, 56/56 assertions | PASS |
+| KPI reconciliation ??c l?p | 16/16 | PASS |
+| CSV ??i chi?u v?i API | 43.740/43.740 rows | PASS |
+
+Pytest c? 1 c?nh b?o `StarletteDeprecationWarning` li?n quan ??n vi?c s? d?ng `httpx` v?i `starlette.testclient`. C?nh b?o kh?ng l?m th?t b?i ki?m th?.
+
+### 2. ??i chi?u KPI t?ng h?p
+
+Reviewer ?? x?c minh ??c l?p k?t qu? ??i chi?u KPI t?ng h?p: **16/16 tr??ng h?p PASS**.
+
+C?c tr??ng h?p ki?m tra bao g?m d? li?u ??u v?o, m?u s? t?nh to?n v? c?ch x? l? cell thi?u d? li?u. K?t qu? ???c ??i chi?u v?i logic t?ng h?p c?a API.
+
+### 3. ??i chi?u CSV Export
+
+Verifier ki?m tra d? li?u CSV v?i API tr?n to?n b? c?c m?c th?i gian d? ki?n, kh?ng ch? nh?ng m?c xu?t hi?n trong CSV.
+
+| Ch? ti?u | K?t qu? |
+|---|---:|
+| S? ph?m vi ki?m tra | 6 |
+| S? l??t export | 24 |
+| S? API calls | 540 |
+| S? m?c th?i gian d? ki?n m?i ph?m vi | 135 |
+| S? d?ng d? li?u CSV | 43.740 |
+| S? d?ng ??i chi?u th?nh c?ng | 43.740 |
+| D?ng CSV tr?ng l?p | 0 |
+| S? l?i ??i chi?u | 0 |
+
+**K?t lu?n:** PASS ? 43.740/43.740 d?ng kh?p API. Verifier ki?m tra t?p `region_code` t?i t?ng m?c th?i gian, s? m?c th?i gian d? ki?n, d? li?u thi?u, d? li?u th?a, b?n ghi tr?ng v? c?c gi? tr? KPI.
+
+### 4. Benchmark API
+
+M?i tr??ng: `LEGION-5-PRO-HOANG-VU`; 100 l?n ?o m?i endpoint; d? li?u `SIM-4G-2026-10` g?m 34 t?nh, 168 ph??ng, 996 cell, 4 KPI v? 720 gi?.
+
+| Endpoint | p50 (ms) | p95 (ms) | Max (ms) | Errors |
+|---|---:|---:|---:|---:|
+| GET /regions ? province | 19.5 | 24.1 | 28.2 | 0 |
+| GET /regions ? ward | 8.5 | 9.8 | 15.3 | 0 |
+| GET /kpi-values ? hour, ward | 11.5 | 13.5 | 14.8 | 0 |
+| GET /kpi-values ? day, ward | 10.9 | 13.1 | 15.4 | 0 |
+| GET /regions/79/kpis ? 720 hours | 65.3 | 74.6 | 89.2 | 0 |
+| GET /regions/79/kpis ? 30 days | 9.7 | 11.5 | 14.2 | 0 |
+| GET /compare ? day, province | 8.5 | 9.8 | 10.3 | 0 |
+| GET /rankings ? ward, 30 days | 83.5 | 106.6 | 124.9 | 0 |
+| GET /rankings ? province, 30 days | 21.9 | 24.1 | 27.9 | 0 |
+| GET /exports ? 30 days, ward | 156.3 | 172.7 | 206.1 | 0 |
+| GET /exports ? hour, province, 1 day | 37.0 | 42.5 | 56.0 | 0 |
+
+T?ng c?ng: **1.100 requests, 0 errors**.
+
+### 5. ??nh gi? m?c ti?u hi?u n?ng
+
+| M? | Endpoint | M?c ti?u p50 | Th?c t? p50 | ??nh gi? |
+|---|---|---:|---:|---|
+| PERF-01 | GET /regions ? province | 17 ms | 19.5 ms | Ch?a ??t |
+| PERF-02 | GET /regions ? ward | 5.7 ms | 8.5 ms | Ch?a ??t |
+
+Hai m?c ti?u tr?n ch?a ??t ng??ng p50 ?? xu?t. C?c endpoint benchmark c?n l?i kh?ng ghi nh?n l?i trong 100 l?n ?o m?i endpoint. Kh?ng k?t lu?n to?n b? m?c ti?u hi?u n?ng ?? ??t.
+
+### 6. Ghi ch? v? minh ch?ng
+
+Hai file log benchmark v? pytest ???c gi? ? m?y ch?y ki?m th?, kh?ng ??a v?o Git tracking theo y?u c?u review. K?t qu? trong t?i li?u ph?n ?nh l?n ch?y ng?y 26/12/2026 v? x?c minh CSV ng?y 27/12/2026.
+
+### 7. L?ch s? c?p nh?t
+
+| Phi?n b?n | Ng?y | N?i dung |
+|---|---|---|
+| 1.4 | 27/12/2026 | B? sung k?t qu? x?c minh ??c l?p KPI 16/16, CSV 43.740/43.740, Pytest 54/54, Ruff, benchmark v? ??nh gi? c?c m?c ti?u PERF. |
