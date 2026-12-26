@@ -173,7 +173,7 @@ uv run uvicorn app.main:app --reload
 | --- | --- | --- | --- |
 | API | pytest | Trạng thái ok/partial/missing/invalid, `no_positive_traffic`, ngưỡng và điểm biên, 404/422, gzip, cache ranh giới, không lộ dữ liệu cell. Dùng `BE-SAMPLE` vì có ca kiểm thử cố định | 27/27 (30/11) |
 | Tự động | GitHub Actions (`.github/workflows/ci.yml`) | Mỗi PR và mỗi lần push `main`: ruff, pytest trên CSDL PostGIS mới, lint và build Frontend | Chạy thử các bước trên CSDL trống: đạt |
-| Hợp đồng | Bruno | 17 request trên nguồn mặc định (gồm `/rankings`, `/exports`); kiểm tra nguồn trả về là `SIM-4G-2026-10` và có giá trị `ok` | 17/17 |
+| Hợp đồng | Bruno | 18 request trên nguồn mặc định (gồm `/rankings`, `/exports`, `/data-gaps`); kiểm tra nguồn trả về là `SIM-4G-2026-10` và có giá trị `ok` | 18/18 (26/12) |
 | Dữ liệu | `qa_simulation.py` | Số dòng, khoảng giá trị, kịch bản phường kém và sự cố | 35/35 |
 | Hiệu năng | `bench_api.py` | p50/p95; dừng nếu nguồn mặc định chưa có dữ liệu | Mục 7 |
 

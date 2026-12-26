@@ -38,6 +38,7 @@ CASES = [
     ),
     ("GET /rankings (phuong, 30 ngay)", "/api/v1/rankings", {"kpi": "cssr", "level": "ward"}),
     ("GET /rankings (tinh, 30 ngay)", "/api/v1/rankings", {"kpi": "cssr", "level": "province"}),
+    ("GET /data-gaps (phuong, 30 ngay)", "/api/v1/data-gaps", {"level": "ward"}),
     (
         "GET /exports (30 ngay, phuong)",
         "/api/v1/exports",
