@@ -182,6 +182,20 @@ def test_bad_time_or_params_are_422():
         assert get("/api/v1/kpi-values", kpi="cssr", **params).status_code == 422, params
 
 
+def test_time_at_datetime_limits_is_422_not_500():
+    # doi sang gio VN thi vuot gioi han cua datetime
+    hour = {"kpi": "cssr", "period_type": "hour"}
+    for at in ("9999-12-31T23:00Z", "0001-01-01T00:00+14:00"):
+        for path, params in (
+            ("/api/v1/kpi-values", {"at": at}),
+            ("/api/v1/compare", {"a": HOUR, "b": at}),
+            (f"/api/v1/regions/{POOR_WARD}/kpis", {"from": at, "to": HOUR}),
+        ):
+            res = get(path, **hour, **params)
+            assert res.status_code == 422, (path, at)
+            assert "nam ngoai khoang" in res.json()["detail"]
+
+
 def test_region_series_daily_by_default_in_kpi_order():
     body = get(f"/api/v1/regions/{POOR_WARD}/kpis").json()
     assert (body["region_level"], body["parent_code"]) == ("ward", "79")

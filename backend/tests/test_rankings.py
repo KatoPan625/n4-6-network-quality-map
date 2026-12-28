@@ -39,7 +39,10 @@ def test_partial_regions_are_ranked_and_flagged():
 
 
 def test_region_filter_and_limit():
-    items = get(kpi="cssr", region=["25760", "25747"], limit=1).json()["items"]
+    wards = ["25760", "25747"]
+    items = get(kpi="cssr", region=wards, limit=50).json()["items"]
+    assert {i["region_code"] for i in items} == set(wards)
+    items = get(kpi="cssr", region=wards, limit=1).json()["items"]
     assert [i["region_code"] for i in items] == ["25760"]
 
 

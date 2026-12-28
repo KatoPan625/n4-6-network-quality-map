@@ -116,10 +116,12 @@ def parse_at(period_type: PeriodType, raw: str, source: dict) -> datetime | date
         last = (end - timedelta(microseconds=1)).astimezone(VN).date()
         inside = first <= at <= last
     else:
-        at = (at if at.tzinfo else at.replace(tzinfo=VN)).astimezone(VN)
-        if at.minute or at.second or at.microsecond:
-            raise HTTPException(status_code=422, detail=f"'{raw}' phai dung dau gio (gio VN)")
+        at = at if at.tzinfo else at.replace(tzinfo=VN)
         inside = start <= at < end
+        if inside:  # moc sat nam 1 hoac 9999 doi mui gio se bi OverflowError
+            at = at.astimezone(VN)
+            if at.minute or at.second or at.microsecond:
+                raise HTTPException(status_code=422, detail=f"'{raw}' phai dung dau gio (gio VN)")
     if not inside:
         raise HTTPException(
             status_code=422,
