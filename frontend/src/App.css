@@ -295,11 +295,81 @@
   padding-bottom: 6px;
 }
 
+.legend-title-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
 .legend-title {
-  margin: 0 0 4px 0;
+  margin: 0;
   font-size: 0.9rem;
   color: #0f172a;
   font-weight: 700;
+}
+
+.legend-collapse-btn {
+  display: none;
+  flex-shrink: 0;
+  background: #f1f5f9;
+  color: #334155;
+  border: 1px solid #cbd5e1;
+  border-radius: 5px;
+  padding: 2px 7px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.legend-collapse-btn:hover {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+
+.legend-toggle-btn {
+  position: absolute;
+  bottom: 24px;
+  right: 12px;
+  z-index: 1000;
+  background: rgba(255, 255, 255, 0.96);
+  color: #0f172a;
+  border: 1px solid #94a3b8;
+  border-radius: 999px;
+  padding: 7px 14px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 4px 10px rgba(15, 23, 42, 0.16);
+}
+
+.legend-toggle-btn:hover {
+  background: #f8fafc;
+}
+
+@media (max-width: 767px) {
+  .legend-toggle-btn {
+    bottom: 44px;
+    right: 12px;
+  }
+
+  .map-legend-card {
+    right: 12px;
+    bottom: 44px;
+    width: min(290px, calc(100vw - 24px));
+    max-height: min(62vh, calc(100% - 80px));
+    padding: 10px 12px;
+  }
+
+  .legend-collapse-btn {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .main-content.rankings-open .legend-toggle-btn {
+    display: none;
+  }
 }
 
 .legend-meta {
@@ -1407,10 +1477,12 @@
   border-radius: 8px;
   overflow: auto;
   max-height: 300px;
+  flex-shrink: 0;
 }
 
 .compare-table {
   width: 100%;
+  min-width: 560px;
   border-collapse: collapse;
   font-size: 0.78rem;
 }
