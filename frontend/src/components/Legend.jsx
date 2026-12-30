@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useEffect, useState } from 'react'
 import {
   COLORS,
   formatUpdatedAt,
@@ -14,16 +14,58 @@ import {
  * 3. Chú giải màu sắc, ngưỡng đề xuất nhóm (team_proposed) & trạng thái thiếu dữ liệu
  * 4. Cách tính / quy tắc tổng hợp đọc động từ GET /api/v1/kpis
  */
+const DESKTOP_MEDIA_QUERY = '(min-width: 768px)'
+
 export default function Legend({ kpiMeta, periodAt, updatedAt, sourceMeta }) {
   const showQualityScale = isQualityKpi(kpiMeta)
   const formattedUpdate = formatUpdatedAt(updatedAt)
   const formattedPeriod = periodAt ? periodAt.replace('T', ' ') : 'N/A'
   const isSimulated = !sourceMeta || sourceMeta.data_nature === 'simulated'
 
+  // Ở khổ điện thoại (< 768px) mặc định thu gọn để không che bản đồ; desktop giữ mở như cũ
+  const [isOpen, setIsOpen] = useState(() =>
+    typeof window !== 'undefined' ? window.matchMedia(DESKTOP_MEDIA_QUERY).matches : true
+  )
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return
+    const mediaQuery = window.matchMedia(DESKTOP_MEDIA_QUERY)
+    const handleChange = (e) => {
+      setIsOpen(e.matches)
+    }
+    mediaQuery.addEventListener('change', handleChange)
+    return () => mediaQuery.removeEventListener('change', handleChange)
+  }, [])
+
+  if (!isOpen) {
+    return (
+      <button
+        type="button"
+        className="legend-toggle-btn"
+        onClick={() => setIsOpen(true)}
+        aria-expanded={false}
+        aria-label="Mở chú giải bản đồ"
+      >
+        Chú giải{kpiMeta?.unit ? ` (${kpiMeta.unit})` : ''}
+      </button>
+    )
+  }
+
   return (
     <div className="map-legend-card">
       <div className="legend-header">
-        <h4 className="legend-title">{kpiMeta?.kpi_name || 'Chỉ số KPI'}</h4>
+        <div className="legend-title-row">
+          <h4 className="legend-title">{kpiMeta?.kpi_name || 'Chỉ số KPI'}</h4>
+          <button
+            type="button"
+            className="legend-collapse-btn"
+            onClick={() => setIsOpen(false)}
+            aria-label="Thu gọn chú giải"
+            title="Thu gọn chú giải"
+          >
+            Thu gọn
+          </button>
+        </div>
         <div className="legend-meta">
           <span className="meta-item">
             <strong>Đơn vị:</strong>{' '}
