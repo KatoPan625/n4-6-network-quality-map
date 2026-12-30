@@ -2,7 +2,6 @@
 
 **Nhóm 07 – Đề tài N4.6**  
 **Người thực hiện:** Trần Như Đạt  
-**Trạng thái:** Bản dự thảo gửi review cho issue #55  
 **Phiên bản đối chiếu:** main tại commit [6235d54](https://github.com/KatoPan625/n4-6-network-quality-map/commit/6235d54fbbad5d634c08cb6c9dc450066e4ea367).
 
 ## 1. Phạm vi báo cáo
@@ -27,9 +26,13 @@ Dữ liệu đầu vào được sinh theo giờ; hệ thống cho phép xem the
 
 ### 2.3. Ảnh hưởng của đơn giản hóa ranh giới
 
-API ranh giới dùng ST_SimplifyPreserveTopology với tham số simplify mặc định 0.001 độ; API cho phép giá trị từ 0 đến 0.01 độ. GeoJSON được xuất với độ chính xác tọa độ 5 chữ số thập phân. Cách làm này giảm độ chi tiết hình học để phục vụ hiển thị. Sai số thực tế của đường biên chưa được đo trong báo cáo này; tham số 0.001 độ không phải cam kết sai số cố định theo mét. [Nguồn: API ranh giới](https://github.com/KatoPan625/n4-6-network-quality-map/blob/6235d54fbbad5d634c08cb6c9dc450066e4ea367/backend/app/main.py#L85-L122).
+API ranh giới dùng ST_SimplifyPreserveTopology với tham số simplify mặc định 0.001 độ; API cho phép giá trị từ 0 đến 0.01 độ. GeoJSON được xuất với độ chính xác tọa độ 5 chữ số thập phân. Cách làm này giảm độ chi tiết hình học để phục vụ hiển thị. Tham số 0.001 độ là dung sai đơn giản hóa, không phải cam kết sai số cố định theo mét. [Nguồn: API ranh giới](https://github.com/KatoPan625/n4-6-network-quality-map/blob/6235d54fbbad5d634c08cb6c9dc450066e4ea367/backend/app/main.py#L85-L122).
 
-Đường biên hiển thị vì thế có thể khác dữ liệu gốc ở các đoạn nhỏ hoặc nhiều khúc uốn. Không dùng lớp bản đồ này cho đo đạc địa chính hay xác định chính xác một điểm nằm ở phía nào của ranh giới. Trong luồng KPI hiện tại, việc gán cell vào vùng dựa trên quan hệ mã vùng trong CSDL; đơn giản hóa hình học ở API không tự thay đổi tập cell được dùng để tổng hợp. [Nguồn: schema, phần tổng hợp vùng](https://github.com/KatoPan625/n4-6-network-quality-map/blob/6235d54fbbad5d634c08cb6c9dc450066e4ea367/db/N4.6_Database_Schema.sql#L417-L462).
+Theo [kết quả An đo trên CSDL ngày 30/12/2026](https://github.com/KatoPan625/n4-6-network-quality-map/pull/81#pullrequestreview-6555713740), với 168 phường/xã và `simplify=0.001`, đường biên sau đơn giản hóa lệch tối đa khoảng 110 m so với ranh giới trong CSDL. Phần diện tích lệch, gồm phần thừa và thiếu cộng lại, có trung vị 2,7%, cao nhất 9,7% tại phường Vĩnh Hội (diện tích phường khoảng 1,19 km²). Đây là số đo trên bộ ranh giới được kiểm tra, không phải sai số đảm bảo cho mọi dữ liệu hoặc mọi tham số đơn giản hóa.
+
+Mỗi phường được đơn giản hóa riêng. Việc giữ topology của từng hình không bảo đảm hai phường cạnh nhau vẫn khớp đường biên; các vùng có thể chồng lên nhau hoặc tạo khoảng hở. Trong cùng lần đo, An ghi nhận 310 cặp phường chồng nhau trên 100 m², tổng diện tích phần chồng tính theo các cặp khoảng 9,7 km²; ranh giới gốc không có cặp chồng nào theo phép kiểm tra này. Các số đo được dẫn từ kết quả review của An, chưa được đo lại trong lượt chỉnh tài liệu.
+
+Vì vậy, không dùng lớp bản đồ đã đơn giản hóa cho đo đạc địa chính hoặc quyết định chính xác một điểm thuộc phía nào của ranh giới. Trong luồng KPI hiện tại, việc gán cell vào vùng dựa trên quan hệ mã vùng trong CSDL; đơn giản hóa hình học ở API không làm đổi tập cell được dùng để tổng hợp. [Nguồn: schema, phần tổng hợp vùng](https://github.com/KatoPan625/n4-6-network-quality-map/blob/6235d54fbbad5d634c08cb6c9dc450066e4ea367/db/N4.6_Database_Schema.sql#L417-L462).
 
 ## 3. Tính cập nhật của bản đồ
 
@@ -73,7 +76,7 @@ Các hạn chế về mô phỏng và ngưỡng được ghi ở [phương pháp
 
 ## 5. Hướng phát triển
 
-Các nội dung dưới đây là hướng nghiên cứu hoặc phần đề xuất, chưa được tính là chức năng đã bàn giao trong tài liệu này. Phần này kế thừa [kịch bản và hướng phát triển đã merge ở PR #63](https://github.com/KatoPan625/n4-6-network-quality-map/blob/6235d54fbbad5d634c08cb6c9dc450066e4ea367/docs/KICH_BAN_GIAM_SAT.md) và [thảo luận #54](https://github.com/KatoPan625/n4-6-network-quality-map/issues/54).
+Phần này phân biệt chức năng đã có với các nội dung nghiên cứu hoặc dự kiến triển khai tiếp. Các hướng phát triển kế thừa [kịch bản và hướng phát triển đã merge ở PR #63](https://github.com/KatoPan625/n4-6-network-quality-map/blob/6235d54fbbad5d634c08cb6c9dc450066e4ea367/docs/KICH_BAN_GIAM_SAT.md) và [thảo luận #54](https://github.com/KatoPan625/n4-6-network-quality-map/issues/54).
 
 ### 5.1. Dữ liệu đo thực tế và so sánh nhà mạng
 
@@ -89,12 +92,20 @@ Chức năng gửi phản ánh chất lượng cho nhà mạng cũng thuộc hư
 
 ### 5.3. Bổ sung chỉ số và thông tin vận hành
 
-Tốc độ tải lên và độ trễ giúp xem xét thêm nhu cầu sử dụng thực tế, nhưng cần dữ liệu, phương pháp tổng hợp và ngưỡng phù hợp. Để giải thích nguyên nhân suy giảm, cần kết hợp các KPI với thông tin sự kiện, cảnh báo và tình trạng vận hành. Mở rộng ứng dụng di động riêng hoặc xếp hạng vùng tốt nhất cần được chốt thành đầu việc riêng theo nguồn lực của nhóm. [Nguồn: hướng phát triển đã thống nhất để xem xét](https://github.com/KatoPan625/n4-6-network-quality-map/blob/6235d54fbbad5d634c08cb6c9dc450066e4ea367/docs/KICH_BAN_GIAM_SAT.md#nội-dung-chuyển-vào-phần-hướng-phát-triển-của-55).
+Tốc độ tải lên và độ trễ giúp xem xét thêm nhu cầu sử dụng thực tế, nhưng cần dữ liệu, phương pháp tổng hợp và ngưỡng phù hợp. Để giải thích nguyên nhân suy giảm, cần kết hợp các KPI với thông tin sự kiện, cảnh báo và tình trạng vận hành. Mở rộng ứng dụng di động riêng hoặc xếp hạng vùng tốt nhất cần được chốt thành đầu việc riêng theo nguồn lực của nhóm. [Nguồn: hướng phát triển đã thống nhất để xem xét](https://github.com/KatoPan625/n4-6-network-quality-map/blob/6235d54fbbad5d634c08cb6c9dc450066e4ea367/docs/KICH_BAN_GIAM_SAT.md).
 
-## 6. Phạm vi đã đối chiếu và phần cần bổ sung
+### 5.4. Theo dõi vùng mất số liệu
 
-Bản thảo đã trình bày đủ bốn nội dung của #55 gồm độ phân giải, tính cập nhật, hạn chế và hướng phát triển. Dẫn chứng kỹ thuật trỏ tới commit đã nêu đầu báo cáo để người review kiểm tra lại.
+**Phần đã có.** API `GET /api/v1/data-gaps` đã được tích hợp qua [PR #76](https://github.com/KatoPan625/n4-6-network-quality-map/pull/76). API liệt kê các đợt giờ liên tiếp có ít nhất một cell trong vùng không gửi số liệu Traffic, cùng thời điểm bắt đầu, kết thúc, số giờ kéo dài và tổng cell-giờ thiếu. Mốc kết thúc của đợt không được tính vào khoảng thời gian. [Nguồn: hợp đồng API, mục 3.9](https://github.com/KatoPan625/n4-6-network-quality-map/blob/6235d54fbbad5d634c08cb6c9dc450066e4ea367/backend/docs/api-contract.md#L165-L187).
 
-Lần soạn này chỉ đối chiếu tài liệu và code, chưa chạy lại CSDL, chưa đo sai lệch hình học và chưa đo độ trễ cập nhật. Những nội dung đó không được trình bày thành kết quả kiểm thử đã đạt. Phương án dữ liệu cộng đồng và phần pháp lý tiếp tục cần nhóm rà soát trước khi triển khai. Issue #55 giữ mở đến khi An review và xác nhận nội dung.
+**Phần chưa triển khai tại phiên bản đối chiếu.** Tab “Mất số liệu” trên bản đồ và bộ dữ liệu mô phỏng ba ngày bão là các phần tiếp theo của nhóm việc đã chốt ở [#54](https://github.com/KatoPan625/n4-6-network-quality-map/issues/54). Tab dự kiến cho phép chọn một vùng thiếu số liệu để xem trên bản đồ; dữ liệu bão dùng để minh họa diễn biến qua nhiều ngày. Hai nội dung này không được tính là đã hoàn thành chỉ vì API đã có.
+
+Kết quả của chức năng này phản ánh tình trạng thiếu số liệu Traffic. Mất số liệu có thể liên quan đến quá trình thu thập hoặc truyền dữ liệu, chưa đủ để kết luận mất sóng, mất điện hay nguyên nhân do bão. Khi bổ sung giao diện và dữ liệu mô phỏng, cần giữ rõ giới hạn diễn giải này.
+
+## 6. Phạm vi đối chiếu
+
+Báo cáo đối chiếu độ phân giải, quy tắc tổng hợp, ý nghĩa `updated_at`, quy trình nạp/refresh, cache ranh giới và các hạn chế với tài liệu, code tại commit `6235d54`. Dẫn chứng kỹ thuật được ghim theo commit để kiểm tra lại. Phần hướng phát triển lấy từ #54, kịch bản ca giám sát và các đề xuất đã được dẫn nguồn.
+
+Số đo sai lệch hình học được bổ sung từ kết quả An kiểm tra CSDL ngày 30/12/2026, nêu tại mục 2.3. Lượt chỉnh báo cáo này không chạy lại CSDL hoặc đo lại hình học và độ trễ cập nhật; không coi phần đối chiếu tài liệu là một lần kiểm thử hệ thống mới. Phương án dữ liệu cộng đồng và nội dung pháp lý vẫn cần rà soát trước khi triển khai.
 
 
