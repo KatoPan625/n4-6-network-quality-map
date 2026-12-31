@@ -386,29 +386,27 @@ Các minh chứng frontend và video demo tích hợp sẽ được bổ sung sa
 
 ## 11. Kết luận
 
-Tại ngày 26/12/2026, tài liệu được cập nhật thêm kết quả Bruno API; các kết quả kiểm thử trước đó vẫn giữ theo ngày chạy và minh chứng tương ứng:
+Tại ngày 27/12/2026, các kết quả kiểm thử và đối chiếu được ghi nhận như sau:
 
-- QA dữ liệu mô phỏng: 41/41 PASS (lần chạy đã ghi nhận ngày 11/12).
-- Pytest: 50/50 PASS, 1 cảnh báo.
-- Bruno: 17/17 Tests PASS, 56/56 Assertions PASS, exit code 0 (chạy ngày 26/12).
+- QA dữ liệu mô phỏng: 41/41 PASS (lần chạy ngày 11/12).
+- Pytest: 61/61 PASS (27/12), có 1 cảnh báo `StarletteDeprecationWarning`.
+- Bruno: 17/17 Tests PASS, 56/56 Assertions PASS (26/12).
 - Ruff check: PASS.
-- Ruff format: PASS, 25 files đã đúng định dạng.
-- Đối chiếu độc lập: 15/15 trường hợp không có sai lệch.
-- Rankings: đã kiểm tra qua Bruno và script đối chiếu độc lập.
-- CSV Export: PASS đối với các tiêu chí cấu trúc, định dạng, dữ liệu thiếu, dữ liệu partial và thứ tự dòng đã kiểm tra.
-- Benchmark: 7 endpoint, 700 request đo, không có request lỗi.
+- Ruff format: PASS.
+- Đối chiếu KPI tổng hợp độc lập: 16/16 trường hợp PASS.
+- CSV Export: 43.740/43.740 dòng đối chiếu khớp với API `/kpi-values`, không có dòng trùng hoặc sai lệch.
+- Benchmark API: 11 endpoint, 1.100 request, 0 request lỗi (26/12).
+
+**Đánh giá hiệu năng:**
+
+- PERF-01 – API `/regions` cấp tỉnh: đạt mục tiêu p50 trên máy An (15,5 ms), chưa đạt trên máy Vũ (19,5 ms).
+- PERF-02 – API `/regions` cấp phường: đạt mục tiêu p50 trên máy An (5,3 ms), chưa đạt trên máy Vũ (8,5 ms).
 
 Các hạng mục chưa hoàn tất:
+- Frontend: chưa xác nhận kiểm thử giao diện thực tế.
+- Tích hợp toàn hệ thống: chưa xác nhận kiểm thử liên thông.
 
-- Frontend: cần xác nhận kiểm thử giao diện thực tế.
-- Tích hợp toàn hệ thống: cần thực hiện kiểm thử liên thông.
-- CSV Export: chưa thực hiện đối chiếu độc lập toàn bộ nội dung với `/kpi-values`.
-- Hiệu năng: cần tiếp tục tối ưu hai endpoint `/regions` cấp tỉnh và cấp phường.
-
-Benchmark hiện tại cho thấy hai chỉ tiêu p50 của API `/regions` cấp tỉnh và cấp phường chưa đạt mục tiêu trong kế hoạch.
-
-**Kết luận chung:** Các kiểm thử backend/API, đối chiếu dữ liệu và CSV Export trong phạm vi đã thực hiện đều có kết quả đạt và có minh chứng. Tuy nhiên, chưa đủ cơ sở để kết luận toàn bộ hệ thống N4.6 đã hoàn thành kiểm thử nghiệm thu do frontend và kiểm thử tích hợp toàn hệ thống vẫn chưa được xác nhận.
-
+**Kết luận chung:** Các kiểm thử Backend/API, đối chiếu KPI và CSV Export đã có kết quả đạt trong phạm vi kiểm thử được ghi nhận. Hai chỉ tiêu hiệu năng PERF-01 và PERF-02 đạt trên máy An nhưng chưa đạt trên máy Vũ. Chưa đủ cơ sở kết luận toàn bộ hệ thống N4.6 đã hoàn thành nghiệm thu do kiểm thử Frontend và tích hợp toàn hệ thống chưa được xác nhận.
 ---
 
 ## 12. Lịch sử cập nhật
