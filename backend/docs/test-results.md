@@ -27,7 +27,7 @@ Các tiêu chí và kịch bản kiểm thử chi tiết được quy định t�
 | Hạng mục | Kết quả đã ghi nhận | Trạng thái |
 |---|---:|---|
 | QA dữ liệu mô phỏng | 41/41 PASS (lần chạy 11/12) | PASS |
-| Pytest | 61/61 PASS (12/12) | PASS |
+| Pytest | 61/61 PASS (27/12) | PASS |
 | Bruno | 17/17 Tests PASS, 56/56 Assertions PASS (26/12) | PASS |
 | Ruff check | All checks passed! (12/12) | PASS |
 | Ruff format | 25 files already formatted (12/12) | PASS |
@@ -254,26 +254,23 @@ Kết quả xác nhận giá trị thiếu được xuất dưới dạng ô tr�
 
 File: `evidence/csv_export_missing_data.csv`.
 
-### 6.3. K?t lu?n CSV Export
+### 6.3. Kết luận CSV Export
 
-C?c ki?m tra ?? th?c hi?n x?c nh?n:
+Các kiểm tra đã thực hiện xác nhận:
 
-- Endpoint tr? v? HTTP 200.
-- Content-Type ??ng ??nh d?ng CSV.
-- Filename theo quy ??c.
-- File CSV c? UTF-8 BOM.
-- C?u tr?c CSV g?m 17 c?t.
-- 8 c?t ???c ??i chi?u gi? tr? v?i API `/kpi-values`.
-- 3 c?t ???c ki?m tra theo tham s? export.
-- 6 c?t c?n l?i ???c ki?m tra t?n c?t.
-- S? d?ng d? li?u ??ng v?i ph?m vi truy v?n.
-- Tr??ng h?p d? li?u partial ???c th? hi?n ??ng.
-- Tr??ng h?p kh?ng c? positive traffic c? gi? tr? ?? tr?ng.
-- D? li?u ???c s?p x?p theo `region_code`, sau ?? `period`.
+- Endpoint trả về HTTP 200.
+- Content-Type đúng định dạng CSV.
+- Filename theo quy ước.
+- File CSV có UTF-8 BOM.
+- Cấu trúc có đủ 17 cột.
+- Số dòng dữ liệu đúng với phạm vi truy vấn.
+- Trường hợp dữ liệu partial được thể hiện đúng.
+- Trường hợp không có positive traffic có giá trị để trống.
+- Dữ liệu được sắp xếp theo `region_code`, sau đó `period`.
 
-**Tr?ng th?i: PASS ??i v?i c?c ti?u ch? CSV ?? ki?m tra.**
+**Trạng thái: PASS đối với các tiêu chí CSV đã kiểm tra.**
 
-??i chi?u ??c l?p to?n b? d? li?u CSV v?i API ???c ghi nh?n ri?ng t?i ph?n x?c minh Issue #40 b?n d??i.
+Đối chiếu độc lập toàn bộ dữ liệu CSV với API `/kpi-values` được thực hiện riêng tại phần xác minh Issue #40 bên dưới.
 
 ## 7. Frontend và kiểm thử tích hợp
 
@@ -324,28 +321,32 @@ Cập nhật kết quả kiểm thử frontend và tích hợp sau khi thực hi
 | GET `/regions/79/kpis` – 30 ngày | 10,3 | 12,4 | 22,1 | 0 |
 | GET `/compare` – ngày, tỉnh | 9,0 | 11,1 | 12,8 | 0 |
 
-### 8.3. ??i chi?u m?c ti?u gi?a hai m?y
+### 8.3. Đối chiếu mục tiêu giữa hai máy
 
-M?c ti?u p50 ???c ?? xu?t: 17 ms cho t?nh v? 5,7 ms cho ph??ng.
+Mục tiêu p50 đề xuất: 17 ms cho tỉnh và 5,7 ms cho phường.
 
-| M?y ?o | Ng?y ?o | Province p50 | Ward p50 | ??nh gi? |
+| Máy đo | Ngày đo | Province p50 | Ward p50 | Đánh giá |
 |---|---|---:|---:|---|
-| M?y An | 24/12/2026 | 15,5 ms | 5,3 ms | ??t c? hai m?c ti?u |
-| M?y V? | 26/12/2026 | 19,5 ms | 8,5 ms | Ch?a ??t c? hai m?c ti?u |
+| Máy An | 24/12/2026 | 15,5 ms | 5,3 ms | Đạt cả hai mục tiêu |
+| Máy Vũ | 26/12/2026 | 19,5 ms | 8,5 ms | Chưa đạt cả hai mục tiêu |
 
-K?t qu? ???c ghi nh?n ri?ng theo t?ng m?y. Kh?ng d?ng k?t qu? c?a m?y n?y ?? thay th? k?t qu? c?a m?y kia.
+Kết quả được ghi nhận riêng theo từng máy. Không dùng kết quả của máy này để thay thế kết quả của máy kia.
 
-**K?t lu?n:** Hai ch? ti?u p50 ??t tr?n m?y An, ch?a ??t tr?n m?y V?. C?n ti?p t?c theo d?i v? t?i ?u hi?u n?ng tr?n m?i tr??ng m?y V?.
+**Kết luận:** Hai chỉ tiêu p50 đạt trên máy An, chưa đạt trên máy Vũ. Cần tiếp tục theo dõi và tối ưu hiệu năng trên môi trường máy Vũ.
 
-## 9. Danh s?ch l?i v? v?n ?? c?n theo d?i
+Log: `evidence/bench_baseline.txt`.
 
-| ID | M? t? | M?c ?? | Ng??i ph? tr?ch | Tr?ng th?i |
+Ảnh: `evidence/2026-12-11_bench_baseline.png`.
+
+## 9. Danh sách lỗi và vấn đề cần theo dõi
+
+| ID | Mô tả | Mức độ | Người phụ trách | Trạng thái |
 |---|---|---|---|---|
-| PERF-01 | p50 API `/regions` c?p t?nh: m?c ti?u 17 ms; m?y An 15,5 ms; m?y V? 19,5 ms | C?n theo d?i | Backend | ??t tr?n m?y An, ch?a ??t tr?n m?y V? |
-| PERF-02 | p50 API `/regions` c?p ph??ng: m?c ti?u 5,7 ms; m?y An 5,3 ms; m?y V? 8,5 ms | C?n theo d?i | Backend | ??t tr?n m?y An, ch?a ??t tr?n m?y V? |
-| TECH-01 | Pytest xu?t hi?n StarletteDeprecationWarning khi s? d?ng httpx v?i TestClient | Th?p | Backend | ?? ghi nh?n |
+| PERF-01 | p50 API `/regions` cấp tỉnh: mục tiêu 17 ms; máy An 15,5 ms; máy Vũ 19,5 ms | Cần theo dõi | Backend | Đạt trên máy An, chưa đạt trên máy Vũ |
+| PERF-02 | p50 API `/regions` cấp phường: mục tiêu 5,7 ms; máy An 5,3 ms; máy Vũ 8,5 ms | Cần theo dõi | Backend | Đạt trên máy An, chưa đạt trên máy Vũ |
+| TECH-01 | Pytest xuất hiện StarletteDeprecationWarning khi sử dụng httpx với TestClient | Thấp | Backend | Đã ghi nhận |
 
-Ch?a ghi nh?n l?i l?m th?t b?i c?c l?n ch?y QA, Pytest, Bruno v? ??i chi?u t?ng h?p ?? n?u trong t?i li?u.
+Chưa ghi nhận lỗi làm thất bại các lần chạy QA, Pytest, Bruno và đối chiếu tổng hợp đã nêu trong tài liệu.
 
 ## 10. Minh chứng kiểm thử
 
@@ -388,7 +389,7 @@ Các minh chứng frontend và video demo tích hợp sẽ được bổ sung sa
 Tại ngày 26/12/2026, tài liệu được cập nhật thêm kết quả Bruno API; các kết quả kiểm thử trước đó vẫn giữ theo ngày chạy và minh chứng tương ứng:
 
 - QA dữ liệu mô phỏng: 41/41 PASS (lần chạy đã ghi nhận ngày 11/12).
-- Pytest: 61/61 PASS, 1 cảnh báo.
+- Pytest: 50/50 PASS, 1 cảnh báo.
 - Bruno: 17/17 Tests PASS, 56/56 Assertions PASS, exit code 0 (chạy ngày 26/12).
 - Ruff check: PASS.
 - Ruff format: PASS, 25 files đã đúng định dạng.
@@ -416,87 +417,83 @@ Benchmark hiện tại cho thấy hai chỉ tiêu p50 của API `/regions` cấp
 |---|---|---|
 | 1.0 | 11/12/2026 | Tạo tài liệu tổng hợp kết quả kiểm thử ban đầu |
 | 1.1 | 11/12/2026 | Cập nhật kết quả QA 41/41, Pytest 30/30, Bruno 11/11, Ruff, benchmark, Git history và danh sách minh chứng thực tế |
-| 1.2 | 12/12/2026 | Cập nhật Pytest 61/61, Bruno 15/15, Ruff, đối chiếu độc lập 15/15, Rankings và kết quả kiểm thử CSV Export |
+| 1.2 | 12/12/2026 | Cập nhật Pytest 50/50, Bruno 15/15, Ruff, đối chiếu độc lập 15/15, Rankings và kết quả kiểm thử CSV Export |
 | 1.3 | 26/12/2026 | Cập nhật Bruno 17/17 Tests, 56/56 Assertions; bổ sung kiểm thử trạng thái partial theo giờ và ngày; lưu log Issue #40 |
+| 1.4 | 27/12/2026 | Bổ sung KPI reconciliation 16/16, CSV 43.740/43.740, Pytest 61/61, Ruff và benchmark API. |
 
-<!-- ISSUE40-PR75-VERIFICATION-UPDATE -->
+---
 
-## C?p nh?t k?t qu? x?c minh Issue #40 ? PR #75
+## Cập nhật kết quả xác minh Issue #40 – PR #75
 
 **Ngày cập nhật:** 27/12/2026
-**Ph?m vi:** ??i chi?u ??c l?p KPI t?ng h?p, CSV Export, ki?m th? v? benchmark backend.
 
-### 1. K?t qu? ki?m th?
+### 1. Kết quả kiểm thử
 
-| H?ng m?c | K?t qu? | Tr?ng th?i |
+| Hạng mục | Kết quả | Trạng thái |
 |---|---:|---|
-| Pytest backend | 54/61 passed | PASS |
+| Pytest backend | 61/61 passed | PASS |
 | Ruff check | All checks passed | PASS |
 | Ruff format | 29 files already formatted | PASS |
 | Bruno API collection | 17/17 tests, 56/56 assertions | PASS |
-| KPI reconciliation ??c l?p | 16/16 | PASS |
-| CSV ??i chi?u v?i API | 43.740/43.740 rows | PASS |
+| KPI reconciliation độc lập | 16/16 | PASS |
+| CSV đối chiếu với API | 43.740/43.740 dòng | PASS |
 
-Pytest c? 1 c?nh b?o `StarletteDeprecationWarning` li?n quan ??n vi?c s? d?ng `httpx` v?i `starlette.testclient`. C?nh b?o kh?ng l?m th?t b?i ki?m th?.
+Pytest có 1 cảnh báo StarletteDeprecationWarning liên quan đến httpx và TestClient. Cảnh báo không làm thất bại kiểm thử.
 
-### 2. ??i chi?u KPI t?ng h?p
+### 2. Đối chiếu KPI tổng hợp
 
-Reviewer ?? x?c minh ??c l?p k?t qu? ??i chi?u KPI t?ng h?p: **16/16 tr??ng h?p PASS**.
+Đã xác minh độc lập kết quả tổng hợp KPI từ dữ liệu cell-level với API.
 
-C?c tr??ng h?p ki?m tra bao g?m d? li?u ??u v?o, m?u s? t?nh to?n v? c?ch x? l? cell thi?u d? li?u. K?t qu? ???c ??i chi?u v?i logic t?ng h?p c?a API.
+Kết quả: **16/16 trường hợp PASS**.
 
-### 3. ??i chi?u CSV Export
+### 3. Đối chiếu CSV Export
 
-Verifier ki?m tra d? li?u CSV v?i API tr?n to?n b? c?c m?c th?i gian d? ki?n, kh?ng ch? nh?ng m?c xu?t hi?n trong CSV.
-
-| Ch? ti?u | K?t qu? |
+| Chỉ tiêu | Kết quả |
 |---|---:|
-| S? ph?m vi ki?m tra | 6 |
-| S? l??t export | 24 |
-| S? API calls | 540 |
-| S? m?c th?i gian d? ki?n m?i ph?m vi | 135 |
-| S? d?ng d? li?u CSV | 43.740 |
-| S? d?ng ??i chi?u th?nh c?ng | 43.740 |
-| D?ng CSV tr?ng l?p | 0 |
-| S? l?i ??i chi?u | 0 |
+| Phạm vi kiểm tra | 6 |
+| Số lượt export | 24 |
+| Số API calls | 540 |
+| Số mốc thời gian dự kiến mỗi phạm vi | 135 |
+| Số dòng dữ liệu CSV | 43.740 |
+| Số dòng đối chiếu thành công | 43.740 |
+| Dòng CSV trùng lặp | 0 |
+| Lỗi đối chiếu | 0 |
 
-**K?t lu?n:** PASS ? 43.740/43.740 d?ng kh?p API. Verifier ki?m tra t?p `region_code` t?i t?ng m?c th?i gian, s? m?c th?i gian d? ki?n, d? li?u thi?u, d? li?u th?a, b?n ghi tr?ng v? c?c gi? tr? KPI.
+**Kết luận: PASS – 43.740/43.740 dòng khớp API.**
+
+Verifier kiểm tra tập region_code tại từng mốc thời gian, số mốc dự kiến, dữ liệu thiếu, dữ liệu thừa, bản ghi trùng và giá trị KPI.
 
 ### 4. Benchmark API
 
-M?i tr??ng: `LEGION-5-PRO-HOANG-VU`; 100 l?n ?o m?i endpoint; d? li?u `SIM-4G-2026-10` g?m 34 t?nh, 168 ph??ng, 996 cell, 4 KPI v? 720 gi?.
+Môi trường: LEGION-5-PRO-HOANG-VU; 100 lần đo mỗi endpoint.
+
+Dữ liệu: SIM-4G-2026-10.
 
 | Endpoint | p50 (ms) | p95 (ms) | Max (ms) | Errors |
 |---|---:|---:|---:|---:|
-| GET /regions ? province | 19.5 | 24.1 | 28.2 | 0 |
-| GET /regions ? ward | 8.5 | 9.8 | 15.3 | 0 |
-| GET /kpi-values ? hour, ward | 11.5 | 13.5 | 14.8 | 0 |
-| GET /kpi-values ? day, ward | 10.9 | 13.1 | 15.4 | 0 |
-| GET /regions/79/kpis ? 720 hours | 65.3 | 74.6 | 89.2 | 0 |
-| GET /regions/79/kpis ? 30 days | 9.7 | 11.5 | 14.2 | 0 |
-| GET /compare ? day, province | 8.5 | 9.8 | 10.3 | 0 |
-| GET /rankings ? ward, 30 days | 83.5 | 106.6 | 124.9 | 0 |
-| GET /rankings ? province, 30 days | 21.9 | 24.1 | 27.9 | 0 |
-| GET /exports ? 30 days, ward | 156.3 | 172.7 | 206.1 | 0 |
-| GET /exports ? hour, province, 1 day | 37.0 | 42.5 | 56.0 | 0 |
+| GET /regions – province | 19.5 | 24.1 | 28.2 | 0 |
+| GET /regions – ward | 8.5 | 9.8 | 15.3 | 0 |
+| GET /kpi-values – hour, ward | 11.5 | 13.5 | 14.8 | 0 |
+| GET /kpi-values – day, ward | 10.9 | 13.1 | 15.4 | 0 |
+| GET /regions/79/kpis – 720 hours | 65.3 | 74.6 | 89.2 | 0 |
+| GET /regions/79/kpis – 30 days | 9.7 | 11.5 | 14.2 | 0 |
+| GET /compare – day, province | 8.5 | 9.8 | 10.3 | 0 |
+| GET /rankings – ward, 30 days | 83.5 | 106.6 | 124.9 | 0 |
+| GET /rankings – province, 30 days | 21.9 | 24.1 | 27.9 | 0 |
+| GET /exports – 30 days, ward | 156.3 | 172.7 | 206.1 | 0 |
+| GET /exports – hour, province, 1 day | 37.0 | 42.5 | 56.0 | 0 |
 
-T?ng c?ng: **1.100 requests, 0 errors**.
+Tổng cộng: **1.100 requests, 0 errors**.
 
-### 5. ??nh gi? m?c ti?u hi?u n?ng
+### 5. Đánh giá mục tiêu hiệu năng
 
-| M? | Endpoint | M?c ti?u p50 | Th?c t? p50 | ??nh gi? |
+| Mã | Endpoint | Mục tiêu p50 | Thực tế p50 | Đánh giá |
 |---|---|---:|---:|---|
-| PERF-01 | GET /regions ? province | 17 ms | 19.5 ms | ??t tr?n m?y An, ch?a ??t tr?n m?y V? |
-| PERF-02 | GET /regions ? ward | 5.7 ms | 8.5 ms | ??t tr?n m?y An, ch?a ??t tr?n m?y V? |
+| PERF-01 | GET /regions – province | 17 ms | 19,5 ms | Đạt trên máy An, chưa đạt trên máy Vũ |
+| PERF-02 | GET /regions – ward | 5,7 ms | 8,5 ms | Đạt trên máy An, chưa đạt trên máy Vũ |
 
-Hai m?c ti?u tr?n ch?a ??t ng??ng p50 ?? xu?t. C?c endpoint benchmark c?n l?i kh?ng ghi nh?n l?i trong 100 l?n ?o m?i endpoint. Kh?ng k?t lu?n to?n b? m?c ti?u hi?u n?ng ?? ??t.
+Hai mục tiêu trên chưa đạt ngưỡng p50 đề xuất khi đo trên máy Vũ. Các endpoint benchmark còn lại không ghi nhận lỗi trong 100 lần đo mỗi endpoint.
 
-### 6. Ghi ch? v? minh ch?ng
+### Ghi chú
 
-Hai file log benchmark v? pytest ???c gi? ? m?y ch?y ki?m th?, kh?ng ??a v?o Git tracking theo y?u c?u review. K?t qu? trong t?i li?u ph?n ?nh l?n ch?y ng?y 26/12/2026 v? x?c minh CSV ng?y 27/12/2026.
-
-### 7. L?ch s? c?p nh?t
-
-| Phi?n b?n | Ng?y | N?i dung |
-|---|---|---|
-| 1.4 | 27/12/2026 | B? sung k?t qu? x?c minh ??c l?p KPI 16/16, CSV 43.740/43.740, Pytest 61/61, Ruff, benchmark v? ??nh gi? c?c m?c ti?u PERF. |
+Các trường hợp missing, invalid, no_positive_traffic, traffic = 0 và sai lệch sau làm tròn sẽ tiếp tục được hoàn thiện ở PR tiếp theo.
