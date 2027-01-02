@@ -223,3 +223,39 @@ export async function fetchCompare({
   }
   return res.json()
 }
+
+/**
+ * Danh sách các đợt vùng mất số liệu qua GET /api/v1/data-gaps (Issue #82)
+ * Không có tham số kpi; dùng được cả khi đang chọn KPI traffic.
+ */
+export async function fetchDataGaps({
+  level = 'ward',
+  from = null,
+  to = null,
+  limit = 10,
+  region = null,
+  source,
+  signal,
+}) {
+  const params = new URLSearchParams({
+    level,
+    limit: String(limit),
+  })
+  if (from) params.set('from', from)
+  if (to) params.set('to', to)
+  if (source) params.set('source', source)
+  if (Array.isArray(region)) {
+    for (const code of region) {
+      if (code) params.append('region', code)
+    }
+  } else if (region) {
+    params.append('region', region)
+  }
+
+  const res = await fetch(`${BASE_URL}/api/v1/data-gaps?${params.toString()}`, { signal })
+  if (!res.ok) {
+    const rawText = await res.text()
+    throw new Error(parseErrorDetail(rawText, res.status, 'Lỗi tải danh sách mất số liệu'))
+  }
+  return res.json()
+}

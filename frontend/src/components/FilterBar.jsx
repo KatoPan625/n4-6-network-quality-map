@@ -19,6 +19,8 @@ export default function FilterBar({
   isRankingsOpen,
   canOpenRankings,
   onToggleRankings,
+  isDataGapsOpen,
+  onToggleDataGaps,
   isExportOpen,
   onToggleExport,
   isCompareOpen,
@@ -183,6 +185,23 @@ export default function FilterBar({
             }
           >
             Xếp hạng kém
+          </button>
+        </div>
+
+        {/* Mở tab Mất số liệu (không phụ thuộc KPI, mở được cả khi chọn traffic) */}
+        <div className="filter-item">
+          <button
+            type="button"
+            className={`toolbar-action-btn ${isDataGapsOpen ? 'active' : ''}`}
+            onClick={onToggleDataGaps}
+            aria-expanded={Boolean(isDataGapsOpen)}
+            title={
+              isDataGapsOpen
+                ? 'Đóng danh sách đợt mất số liệu'
+                : 'Mở danh sách các đợt vùng mất số liệu (không phụ thuộc KPI)'
+            }
+          >
+            Mất số liệu
           </button>
         </div>
 

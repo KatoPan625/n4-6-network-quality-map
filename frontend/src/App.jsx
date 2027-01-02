@@ -41,11 +41,14 @@ export default function App() {
   // Vùng được chọn để xem biểu đồ chi tiết
   const [selectedRegion, setSelectedRegion] = useState(null)
 
-  // Trạng thái bảng xếp hạng vùng kém và vùng đang phóng tới trên bản đồ
-  const [isRankingsOpen, setIsRankingsOpen] = useState(false)
+  // Trạng thái drawer bên phải ('rankings' | 'gaps' | null) và vùng đang phóng tới trên bản đồ
+  const [drawerTab, setDrawerTab] = useState(null)
   const [isExportOpen, setIsExportOpen] = useState(false)
   const [compareConfig, setCompareConfig] = useState(null)
   const [focusedRegion, setFocusedRegion] = useState(null)
+  const isDrawerOpen = drawerTab !== null
+  const isRankingsOpen = drawerTab === 'rankings'
+  const isDataGapsOpen = drawerTab === 'gaps'
 
   // Chuẩn hóa định dạng `at`: ngày YYYY-MM-DD, giờ YYYY-MM-DDTHH:00
   const cleanAt =
@@ -205,16 +208,33 @@ export default function App() {
   }
 
   const handleToggleRankings = () => {
-    if (isRankingsOpen) {
-      setIsRankingsOpen(false)
+    if (drawerTab === 'rankings') {
+      setDrawerTab(null)
       setFocusedRegion(null)
     } else {
-      setIsRankingsOpen(true)
+      setFocusedRegion(null)
+      setDrawerTab('rankings')
     }
   }
 
+  const handleToggleDataGaps = () => {
+    if (drawerTab === 'gaps') {
+      setDrawerTab(null)
+      setFocusedRegion(null)
+    } else {
+      setFocusedRegion(null)
+      setDrawerTab('gaps')
+    }
+  }
+
+  const handleChangeDrawerTab = (nextTab) => {
+    if (nextTab === drawerTab) return
+    setFocusedRegion(null)
+    setDrawerTab(nextTab)
+  }
+
   const handleCloseRankings = () => {
-    setIsRankingsOpen(false)
+    setDrawerTab(null)
     setFocusedRegion(null)
   }
 
@@ -291,6 +311,8 @@ export default function App() {
         isRankingsOpen={isRankingsOpen}
         canOpenRankings={canOpenRankings}
         onToggleRankings={handleToggleRankings}
+        isDataGapsOpen={isDataGapsOpen}
+        onToggleDataGaps={handleToggleDataGaps}
         isExportOpen={isExportOpen}
         onToggleExport={() => setIsExportOpen((open) => !open)}
         isCompareOpen={Boolean(compareConfig)}
@@ -320,7 +342,7 @@ export default function App() {
       )}
 
       {/* Khu vực Bản đồ + Chú giải */}
-      <main className={`main-content ${isRankingsOpen ? 'rankings-open' : ''}`}>
+      <main className={`main-content ${isDrawerOpen ? 'rankings-open' : ''}`}>
         <MapView
           geoJsonData={geoJsonData}
           kpiItemsMap={kpiItemsMap}
@@ -354,8 +376,10 @@ export default function App() {
           />
         )}
 
-        {isRankingsOpen && (
+        {isDrawerOpen && (
           <RankingsPanel
+            activeTab={drawerTab}
+            onChangeTab={handleChangeDrawerTab}
             kpiMeta={currentKpiMeta}
             selectedKpi={selectedKpi}
             sourceMeta={currentSourceMeta}

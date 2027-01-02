@@ -1186,6 +1186,100 @@
   flex-shrink: 0;
 }
 
+/* Tab chuyển đổi Xếp hạng kém / Mất số liệu (#82) */
+.drawer-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  margin-top: 8px;
+  padding: 3px;
+  background: #e2e8f0;
+  border-radius: 7px;
+}
+
+.drawer-tab-btn {
+  border: none;
+  background: transparent;
+  color: #475569;
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 6px 8px;
+  border-radius: 5px;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+  white-space: nowrap;
+}
+
+.drawer-tab-btn:hover:not(.active) {
+  color: #0f172a;
+  background: rgba(255, 255, 255, 0.55);
+}
+
+.drawer-tab-btn.active {
+  background: #ffffff;
+  color: #0284c7;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
+}
+
+.gaps-kpi-note {
+  color: #0369a1;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.gap-summary-line {
+  font-size: 0.77rem;
+  color: #334155;
+  line-height: 1.4;
+}
+
+.gap-badges-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  font-size: 0.72rem;
+}
+
+.gap-cell-hours {
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.gap-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 0.69rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.gap-badge-full {
+  background: #fee2e2;
+  color: #b91c1c;
+  border: 1px solid #fca5a5;
+}
+
+.gap-badge-partial {
+  background: #fef3c7;
+  color: #b45309;
+  border: 1px solid #fcd34d;
+}
+
+.gap-badge-ongoing {
+  background: #e0f2fe;
+  color: #0369a1;
+  border: 1px solid #7dd3fc;
+}
+
+.gap-badge-earlier {
+  background: #f1f5f9;
+  color: #475569;
+  border: 1px solid #cbd5e1;
+}
+
 @media (max-width: 779px) {
   .rankings-drawer {
     top: auto;

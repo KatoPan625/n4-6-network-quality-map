@@ -1,11 +1,41 @@
 import React, { useEffect, useMemo, useState } from 'react'
-import { fetchRankings } from '../api/client'
+import { fetchDataGaps, fetchRankings } from '../api/client'
 import { COLORS, getQualityLevelName, isQualityKpi } from '../utils/colorScale'
 import { getSourceTimeBounds } from '../utils/timeRange'
 
 const DAY_MS = 24 * 60 * 60 * 1000
+const VN_OFFSET_MS = 7 * 60 * 60 * 1000
 const MAX_RANGE_DAYS = 31
 const LIMIT_OPTIONS = [10, 20, 50]
+
+function parseIsoToVnParts(isoStr) {
+  if (!isoStr || typeof isoStr !== 'string') return null
+  const ms = Date.parse(isoStr)
+  if (Number.isNaN(ms)) return null
+  const d = new Date(ms + VN_OFFSET_MS)
+  const year = d.getUTCFullYear()
+  const month = String(d.getUTCMonth() + 1).padStart(2, '0')
+  const day = String(d.getUTCDate()).padStart(2, '0')
+  const hh = String(d.getUTCHours()).padStart(2, '0')
+  const mm = String(d.getUTCMinutes()).padStart(2, '0')
+  return {
+    dayStr: `${year}-${month}-${day}`,
+    ddmm: `${day}/${month}`,
+    hhmm: `${hh}:${mm}`,
+  }
+}
+
+function formatGapPeriod(startIso, endIso) {
+  const s = parseIsoToVnParts(startIso)
+  const e = parseIsoToVnParts(endIso)
+  if (!s && !e) return '—'
+  if (s && !e) return `${s.hhmm} ngày ${s.ddmm}`
+  if (!s && e) return `${e.hhmm} ngày ${e.ddmm}`
+  if (s.dayStr === e.dayStr) {
+    return `${s.hhmm}–${e.hhmm} ngày ${s.ddmm}`
+  }
+  return `${s.hhmm} ngày ${s.ddmm} – ${e.hhmm} ngày ${e.ddmm}`
+}
 
 function parseDayUtcMs(dayStr) {
   if (!dayStr || typeof dayStr !== 'string') return NaN
@@ -81,6 +111,8 @@ function getQualityBadgeColor(qualityLevel) {
 }
 
 export default function RankingsPanel({
+  activeTab = 'rankings',
+  onChangeTab,
   kpiMeta,
   selectedKpi,
   sourceMeta,
@@ -96,7 +128,9 @@ export default function RankingsPanel({
   const [limit, setLimit] = useState(10)
   const [retryCount, setRetryCount] = useState(0)
   const [fetchResult, setFetchResult] = useState({ key: null, data: null, error: null })
+  const [gapsFetchResult, setGapsFetchResult] = useState({ key: null, data: null, error: null })
 
+  const isGapsTab = activeTab === 'gaps'
   const sourceCode = selectedSource || ''
   const sourceBounds = useMemo(() => getSourceTimeBounds(sourceMeta), [sourceMeta])
   const defaultDateRange = useMemo(() => getDefaultDateRange(sourceBounds), [sourceBounds])
@@ -122,20 +156,36 @@ export default function RankingsPanel({
   }
 
   const qualityKpi = isQualityKpi(kpiMeta)
-  const validationError =
-    qualityKpi && sourceCode ? validateDateRange(effectiveFrom, effectiveTo, sourceBounds) : null
+  const needsValidation = isGapsTab ? Boolean(sourceCode) : Boolean(qualityKpi && sourceCode)
+  const validationError = needsValidation
+    ? validateDateRange(effectiveFrom, effectiveTo, sourceBounds)
+    : null
 
   const requestKey =
-    qualityKpi && !validationError && sourceCode && effectiveFrom && effectiveTo
+    !isGapsTab && qualityKpi && !validationError && sourceCode && effectiveFrom && effectiveTo
       ? `${selectedKpi}|${rankingLevel}|${effectiveFrom}|${effectiveTo}|${limit}|${sourceCode}|${retryCount}`
+      : null
+
+  const gapsRequestKey =
+    isGapsTab && !validationError && sourceCode && effectiveFrom && effectiveTo
+      ? `${rankingLevel}|${effectiveFrom}|${effectiveTo}|${limit}|${sourceCode}|${retryCount}`
       : null
 
   const loading = Boolean(requestKey) && fetchResult.key !== requestKey
   const apiError = fetchResult.key === requestKey ? fetchResult.error : null
   const rankingData = fetchResult.key === requestKey ? fetchResult.data : null
 
-  const displaySourceCode = sourceCode || rankingData?.source?.source_code || 'Nguồn mặc định'
-  const dataNature = sourceMeta?.data_nature || rankingData?.source?.data_nature
+  const gapsLoading = Boolean(gapsRequestKey) && gapsFetchResult.key !== gapsRequestKey
+  const gapsApiError = gapsFetchResult.key === gapsRequestKey ? gapsFetchResult.error : null
+  const gapsData = gapsFetchResult.key === gapsRequestKey ? gapsFetchResult.data : null
+
+  const displaySourceCode =
+    sourceCode ||
+    (isGapsTab ? gapsData?.source?.source_code : rankingData?.source?.source_code) ||
+    'Nguồn mặc định'
+  const dataNature =
+    sourceMeta?.data_nature ||
+    (isGapsTab ? gapsData?.source?.data_nature : rankingData?.source?.data_nature)
   const unit = kpiMeta?.unit || rankingData?.kpi?.unit || ''
 
   useEffect(() => {
@@ -175,6 +225,35 @@ export default function RankingsPanel({
     }
   }, [requestKey, selectedKpi, rankingLevel, effectiveFrom, effectiveTo, limit, sourceCode])
 
+  useEffect(() => {
+    if (!gapsRequestKey) return
+
+    let isMounted = true
+    const controller = new AbortController()
+
+    fetchDataGaps({
+      level: rankingLevel,
+      from: effectiveFrom,
+      to: effectiveTo,
+      limit,
+      source: sourceCode,
+      signal: controller.signal,
+    })
+      .then((data) => {
+        if (!isMounted) return
+        setGapsFetchResult({ key: gapsRequestKey, data, error: null })
+      })
+      .catch((err) => {
+        if (!isMounted || err.name === 'AbortError') return
+        setGapsFetchResult({ key: gapsRequestKey, data: null, error: err.message })
+      })
+
+    return () => {
+      isMounted = false
+      controller.abort()
+    }
+  }, [gapsRequestKey, rankingLevel, effectiveFrom, effectiveTo, limit, sourceCode])
+
   const handleDateChange = (field, value) => {
     setDateState({
       sourceKey,
@@ -184,33 +263,77 @@ export default function RankingsPanel({
   }
 
   return (
-    <aside className="rankings-drawer" aria-label="Bảng xếp hạng vùng chất lượng kém">
+    <aside
+      className="rankings-drawer"
+      aria-label={isGapsTab ? 'Danh sách đợt mất số liệu' : 'Bảng xếp hạng vùng chất lượng kém'}
+    >
       <div className="rankings-header">
         <div className="rankings-header-top">
-          <h2 className="rankings-title">Xếp hạng vùng chất lượng kém</h2>
+          <h2 className="rankings-title">
+            {isGapsTab ? 'Đợt vùng mất số liệu' : 'Xếp hạng vùng chất lượng kém'}
+          </h2>
           <button
             type="button"
             className="close-btn"
             onClick={onClose}
-            aria-label="Đóng bảng xếp hạng"
+            aria-label={isGapsTab ? 'Đóng danh sách mất số liệu' : 'Đóng bảng xếp hạng'}
           >
             ✕
           </button>
         </div>
 
+        <div className="drawer-tabs" role="tablist" aria-label="Chế độ danh sách">
+          <button
+            type="button"
+            role="tab"
+            id="drawer-tab-rankings"
+            aria-selected={!isGapsTab}
+            aria-controls="drawer-panel-content"
+            className={`drawer-tab-btn ${!isGapsTab ? 'active' : ''}`}
+            onClick={() => onChangeTab?.('rankings')}
+          >
+            Xếp hạng kém
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id="drawer-tab-gaps"
+            aria-selected={isGapsTab}
+            aria-controls="drawer-panel-content"
+            className={`drawer-tab-btn ${isGapsTab ? 'active' : ''}`}
+            onClick={() => onChangeTab?.('gaps')}
+          >
+            Mất số liệu
+          </button>
+        </div>
+
         <div className="rankings-meta">
-          <div className="rankings-kpi-name">
-            {kpiMeta?.kpi_name || selectedKpi}
-            {unit ? ` (${unit})` : ''}
-          </div>
-          <div className="rankings-meta-line">
-            <strong>Tổng hợp:</strong> Σ(KPI × traffic) / Σ traffic
-          </div>
-          {kpiMeta?.calculation_method && (
-            <details key={selectedKpi} className="rankings-calc-details">
-              <summary className="rankings-calc-summary">Cách tính</summary>
-              <div className="rankings-calc-content">{kpiMeta.calculation_method}</div>
-            </details>
+          {isGapsTab ? (
+            <>
+              <div className="rankings-meta-line">
+                Chuỗi giờ liên tiếp vùng có ít nhất 1 cell không gửi số liệu{' '}
+                <strong>traffic</strong> (xếp theo tổng cell-giờ thiếu).
+              </div>
+              <div className="gaps-kpi-note">
+                Không phụ thuộc KPI đang chọn — mở được cả khi xem traffic.
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="rankings-kpi-name">
+                {kpiMeta?.kpi_name || selectedKpi}
+                {unit ? ` (${unit})` : ''}
+              </div>
+              <div className="rankings-meta-line">
+                <strong>Tổng hợp:</strong> Σ(KPI × traffic) / Σ traffic
+              </div>
+              {kpiMeta?.calculation_method && (
+                <details key={selectedKpi} className="rankings-calc-details">
+                  <summary className="rankings-calc-summary">Cách tính</summary>
+                  <div className="rankings-calc-content">{kpiMeta.calculation_method}</div>
+                </details>
+              )}
+            </>
           )}
           <div className="rankings-source-row">
             <span>
@@ -290,8 +413,113 @@ export default function RankingsPanel({
         </div>
       </div>
 
-      <div className="rankings-body">
-        {!qualityKpi ? (
+      <div
+        id="drawer-panel-content"
+        role="tabpanel"
+        aria-labelledby={isGapsTab ? 'drawer-tab-gaps' : 'drawer-tab-rankings'}
+        className="rankings-body"
+      >
+        {isGapsTab ? (
+          validationError ? (
+            <div className="rankings-state-box rankings-error-box" role="alert">
+              {validationError}
+            </div>
+          ) : gapsLoading ? (
+            <div className="rankings-state-box">Đang tải danh sách mất số liệu...</div>
+          ) : gapsApiError ? (
+            <div className="rankings-state-box rankings-error-box" role="alert">
+              <div>{gapsApiError}</div>
+              <button
+                type="button"
+                className="rankings-retry-btn"
+                onClick={() => setRetryCount((c) => c + 1)}
+              >
+                Thử lại
+              </button>
+            </div>
+          ) : !gapsData?.items?.length ? (
+            <div className="rankings-state-box">
+              Không có đợt mất số liệu nào trong khoảng ngày này
+            </div>
+          ) : (
+            <ul className="rankings-list">
+              {gapsData.items.map((item, idx) => {
+                const isFocused =
+                  focusedRegion?.regionCode === item.region_code &&
+                  focusedRegion?.level === rankingLevel
+                const startParts = parseIsoToVnParts(item.start)
+                const startedBeforeFrom = Boolean(
+                  startParts?.dayStr && effectiveFrom && startParts.dayStr < effectiveFrom
+                )
+                const isAllCellsMissing = item.min_cells_reported === 0
+                const periodLabel = formatGapPeriod(item.start, item.end)
+
+                return (
+                  <li
+                    key={`${item.region_code}|${item.start}`}
+                    className={`ranking-row ${isFocused ? 'active' : ''}`}
+                  >
+                    <button
+                      type="button"
+                      className="ranking-row-main"
+                      onClick={() => onFocusRegion(item.region_code, rankingLevel)}
+                    >
+                      <span className="ranking-rank">#{idx + 1}</span>
+                      <span className="ranking-region-info">
+                        <span className="ranking-region-name">
+                          {item.region_name}{' '}
+                          <span className="ranking-region-code">({item.region_code})</span>
+                        </span>
+                        <span className="gap-summary-line">
+                          {item.hours} giờ, {periodLabel}, lúc thấp nhất còn{' '}
+                          <strong>
+                            {item.min_cells_reported}/{item.cells_total} cell
+                          </strong>
+                        </span>
+                        <span className="gap-badges-line">
+                          <span className="gap-cell-hours">
+                            Thiếu {item.cell_hours_missing} cell-giờ
+                          </span>
+                          <span
+                            className={`gap-badge ${
+                              isAllCellsMissing ? 'gap-badge-full' : 'gap-badge-partial'
+                            }`}
+                          >
+                            {isAllCellsMissing ? 'Thiếu toàn bộ cell' : 'Thiếu một phần cell'}
+                          </span>
+                          {item.ongoing && (
+                            <span className="gap-badge gap-badge-ongoing">Kéo tới hết kỳ</span>
+                          )}
+                          {startedBeforeFrom && (
+                            <span className="gap-badge gap-badge-earlier">
+                              Bắt đầu trước &ldquo;Từ ngày&rdquo;
+                            </span>
+                          )}
+                        </span>
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      className="ranking-detail-btn"
+                      onClick={() =>
+                        onOpenDetail({
+                          properties: {
+                            region_code: item.region_code,
+                            region_name: item.region_name,
+                            region_level: rankingLevel,
+                            parent_code: rankingLevel === 'ward' ? '79' : null,
+                          },
+                        })
+                      }
+                    >
+                      Xem chi tiết
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+          )
+        ) : !qualityKpi ? (
           <div className="rankings-state-box">Chỉ xếp hạng được 3 KPI chất lượng</div>
         ) : validationError ? (
           <div className="rankings-state-box rankings-error-box" role="alert">
@@ -389,7 +617,15 @@ export default function RankingsPanel({
       </div>
 
       <div className="rankings-footer">
-        Vùng không có dữ liệu hoặc không có lưu lượng thì không được xếp hạng.
+        {isGapsTab ? (
+          <>
+            <strong>Mất số liệu chưa chắc là mất sóng</strong> (có thể do lỗi thu thập). Chỉ tính
+            cell không gửi traffic; các số luôn tính cho cả đợt nên giờ bắt đầu có thể sớm hơn
+            &ldquo;Từ ngày&rdquo;.
+          </>
+        ) : (
+          'Vùng không có dữ liệu hoặc không có lưu lượng thì không được xếp hạng.'
+        )}
       </div>
     </aside>
   )

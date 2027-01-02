@@ -32,6 +32,7 @@
 | `FR-05` | Màn chi tiết vùng & biểu đồ chuỗi thời gian | `GET /api/v1/regions/{code}/kpis` | **Đã có & hoàn thiện (#41)** — Mốc đang chọn, `updated_at`, cách tính động, trạng thái toàn `null` |
 | `FR-06` | So sánh hai mốc thời gian (A vs B) | `GET /api/v1/compare` | **Thiết kế mới (#50)** — Bảng đối chiếu `value_a`, `value_b`, `delta`, `reason_a`/`reason_b`, biểu đồ cột nhóm |
 | Bổ sung (#19) | Danh sách xếp hạng vùng chất lượng kém | `GET /api/v1/rankings` | **Đã có (An — #51 / PR #58)** — Áp dụng cho 3 KPI chất lượng, khoảng ngày tối đa 31 ngày |
+| Bổ sung (#54 / #82) | Tab danh sách các đợt vùng mất số liệu | `GET /api/v1/data-gaps` | **Đã có (#82)** — Đặt cạnh tab Xếp hạng trong `RankingsPanel.jsx`, mở được cả khi chọn `traffic` |
 | Bổ sung (#19) | Xuất báo cáo CSV theo khu vực, KPI và khoảng thời gian | `GET /api/v1/exports` | **Thiết kế mới (#46)** — UTF-8 có BOM, tối đa 31 ngày, ô thiếu để trống |
 
 ### 1.3. Ngoài phạm vi bản 1 (Không triển khai theo Issue #19)
@@ -122,6 +123,13 @@ Mở từ nút `🏆 Xếp hạng kém` trên `FilterBar`. Thiết kế dạng D
 - **Lưu ý theo `/api/v1/rankings`:**
   - Nếu KPI đang chọn có `is_quality_kpi === false` (như `traffic`), nút `🏆 Xếp hạng kém` bị vô hiệu hóa (hoặc hiển thị thông báo `"Chỉ áp dụng xếp hạng cho 3 KPI chất lượng (CSSR, Service Drop All, User Throughput)"`), tránh gửi request `422`.
   - Hiển thị đủ `rank`, `region_name` (`region_code`), `value` + `unit`, `quality_level`, `poor_hours` (số giờ ở mức `poor`), và cờ cảnh báo `partial` kèm `cell_hours_reported / cell_hours_expected`.
+
+- **Tab `Mất số liệu` (`GET /api/v1/data-gaps`, Issue #82):**
+  - Đặt cạnh tab `Xếp hạng kém` trong `RankingsPanel.jsx` (dùng lại bộ lọc cấp vùng, số dòng, `Từ ngày`–`Đến ngày` tối đa 31 ngày) và có nút mở nhanh riêng trên `FilterBar`.
+  - API không có tham số `kpi`, vì vậy tab luôn mở được cả khi đang chọn KPI định lượng `traffic`.
+  - Mỗi dòng hiển thị: tên vùng (kèm mã), số giờ của đợt, khoảng giờ bắt đầu–kết thúc (`+07:00`), số cell còn gửi số liệu lúc thấp nhất / tổng số cell (vd: `"Thủ đô Hà Nội: 1 giờ, 20:00–21:00 ngày 02/10, lúc thấp nhất còn 0/20 cell"`), tổng `cell_hours_missing`, badge `Thiếu toàn bộ cell` / `Thiếu một phần cell`, badge **`Kéo tới hết kỳ`** khi `ongoing: true`, và nhãn `Bắt đầu trước "Từ ngày"` khi đợt bắt đầu trước `from`.
+  - Bấm vào dòng sẽ phóng tới và tô viền vùng trên bản đồ; nút `Xem chi tiết` mở `RegionModal`.
+  - Luôn giữ nhãn **"Dữ liệu mô phỏng"** và ghi chú rõ **"Mất số liệu chưa chắc là mất sóng"** (tuyệt đối không dùng cụm "mất sóng").
 
 ### 2.3. Màn hình 3 — Màn chi tiết vùng (`RegionModal`)
 
