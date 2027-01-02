@@ -155,44 +155,109 @@ Minh chứng:
 
 ## 5. Đối chiếu kết quả tính KPI
 
-Mục tiêu là đối chiếu kết quả API với phép tính độc lập từ dữ liệu nguồn.
+Đã xác minh độc lập kết quả tổng hợp KPI từ dữ liệu cell-level với API.
 
-### 5.1. Kết quả kiểm tra
+Script `scripts/verify_issue40_reconciliation.py` đọc dữ liệu KPI cell trực tiếp từ PostgreSQL, tự tính kết quả tổng hợp và gọi API `/api/v1/kpi-values` để đối chiếu.
 
-Ngày chạy: 12/12/2026.
+**Phạm vi gồm 4 trường hợp đại diện**, mỗi trường hợp kiểm tra đủ 4 KPI (`cssr`, `service_drop_all`, `user_throughput`, `traffic`):
 
-| API | Số trường hợp | Kết quả |
-|---|---:|---|
-| `/kpi-values` | 6 | 6/6 không sai lệch |
-| `/compare` | 3 | 3/3 không sai lệch |
-| `/regions/{code}/kpis` | 3 | 3/3 không sai lệch |
-| `/rankings` | 3 | 3/3 không sai lệch |
-| **Tổng cộng** | **15** | **15/15 không sai lệch** |
+| Trường hợp | Nguồn | Khu vực | Thời điểm |
+|---|---|---|---|
+| 1 | `SIM-4G-2026-10` | Phường 25750 | 15/10/2026 20:00 |
+| 2 | `SIM-4G-2026-10` | Phường 25750 | 15/10/2026 23:00 |
+| 3 | `SIM-4G-2026-10` | Tỉnh 79 | 15/10/2026 20:00 |
+| 4 | `BE-SAMPLE` | Phường 25747 | 02/10/2026 20:00 |
 
-- Tổng số trường hợp: 15.
-- Số trường hợp sai lệch: 0.
-- Exit code: 0.
-- Kết luận: PASS.
+| Chỉ tiêu | Kết quả |
+|---|---:|
+| Số trường hợp | 16 |
+| PASS | 16 |
+| FAIL | 0 |
+| Sai lệch ghi nhận | 0 |
+| Exit code | 0 |
+| Kết luận | PASS |
 
-### 5.2. Phạm vi đối chiếu
+**Phương pháp đối chiếu:**
 
-Kiểm tra hai nguồn dữ liệu `BE-SAMPLE` và `SIM-4G-2026-10`, ở cấp phường và tỉnh, theo giờ và ngày.
-
-Các nội dung được kiểm tra:
-
-- Traffic được tổng hợp bằng phép SUM.
+- `traffic` được tính bằng SUM.
 - Ba KPI chất lượng được tính bằng trung bình có trọng số Traffic.
-- Xử lý dữ liệu thiếu và dữ liệu không hợp lệ.
-- Đối chiếu kết quả giữa dữ liệu cell và API.
-- Đối chiếu các trường hợp Rankings.
+- So sánh giá trị độc lập với API trong sai số cho phép của script.
+- Kiểm tra thêm `status`, `reason`, `cells_reported` và `cells_total`.
 
-### 5.3. Công cụ và minh chứng
+Phiên bản dữ liệu mô phỏng: `sim-4g-v1.1` đối với nguồn `SIM-4G-2026-10`; nguồn `BE-SAMPLE` được kiểm tra riêng.
 
-- Script: `scripts/verify_aggregation.py`.
-- Log: `evidence/verify_aggregation.txt`.
-- Log cảnh báo: `evidence/verify_aggregation_warnings.txt`.
+**Ví dụ tính toán 1 – SIM-4G-2026-10, phường 25750, CSSR, 15/10/2026 20:00**
 
-**Kết luận:** 15/15 trường hợp đối chiếu không ghi nhận sai lệch.
+Dữ liệu cell nguồn:
+
+| Cell | CSSR | Traffic |
+|---|---:|---:|
+| Cell 1 | 89.151300 | 1.535400 |
+| Cell 2 | 87.481900 | 1.025000 |
+
+Kết quả tính độc lập:
+
+- Tử số có trọng số: `226.551853520000`.
+- Mẫu số có trọng số: `2.560400`.
+- Kết quả độc lập: `88.48299231370098422121543509`.
+- Kết quả API: `88.48299231370099`.
+- Sai lệch tuyệt đối: khoảng `5.78e-15`.
+
+Công thức:
+
+`(89.151300 x 1.535400 + 87.481900 x 1.025000) / 2.560400`
+
+**Ví dụ tính toán 2 – BE-SAMPLE, phường 25747, CSSR, 02/10/2026 20:00**
+
+Dữ liệu cell nguồn:
+
+| Cell | CSSR | Traffic | Trạng thái đầu vào CSSR |
+|---|---:|---:|---|
+| Cell 1 | NULL | 2.505300 | missing |
+| Cell 2 | 97.927500 | 1.572500 | ok |
+
+Kết quả tính độc lập:
+
+- Tử số có trọng số: `153.990993750000`.
+- Mẫu số có trọng số: `1.572500`.
+- Kết quả độc lập: `97.927500`.
+- Kết quả API: `97.9275`.
+- Trạng thái khu vực: `partial`.
+- `cells_reported`: 1/2.
+
+Công thức:
+
+`(97.927500 x 1.572500) / 1.572500 = 97.927500`
+
+Giá trị CSSR bị thiếu được loại khỏi phép tính có trọng số. Traffic tương ứng cũng không được đưa vào mẫu số CSSR.
+
+**Các phép tính KPI bổ sung của BE-SAMPLE tại cùng phường và thời điểm:**
+
+| KPI | Tử số có trọng số / SUM | Mẫu số | Kết quả độc lập |
+|---|---:|---:|---:|
+| service_drop_all | 4.835220270000 | 4.077800 | 1.185742378243170336946392663 |
+| user_throughput | 126.595927080000 | 4.077800 | 31.04515353376820834763843249 |
+| traffic | SUM = 4.077800 | N/A | 4.077800 |
+
+**Quy tắc tính toán và đối chiếu:**
+
+- `traffic` được tổng hợp bằng SUM.
+- `cssr`, `service_drop_all` và `user_throughput` sử dụng trung bình có trọng số Traffic.
+- Chỉ các đầu vào KPI hợp lệ và Traffic hợp lệ mới được đưa vào phép tính có trọng số; chỉ Traffic dương được tính vào mẫu số có trọng số.
+- Không làm tròn trước khi so sánh.
+- Script sử dụng sai số tuyệt đối cho phép `0.000001`.
+- Đối chiếu API cũng kiểm tra `status`, `reason`, `cells_reported` và `cells_total`.
+
+**Phiên bản phương pháp dữ liệu được xác minh trong PostgreSQL:**
+
+| Source | method_version | is_default |
+|---|---|---|
+| `SIM-4G-2026-10` | `sim-4g-v1.1` | true |
+| `BE-SAMPLE` | `be-sample` | false |
+
+Minh chứng: `evidence/verify_issue40_reconciliation_20261226.txt`.
+
+Các ví dụ trên minh họa phép tính đại diện, không có nghĩa là đã kiểm thử vét cạn mọi khu vực, thời điểm hoặc trạng thái chất lượng dữ liệu.
 
 ## 6. Kiểm thử CSV Export
 
@@ -407,6 +472,7 @@ Các hạng mục chưa hoàn tất:
 - Tích hợp toàn hệ thống: chưa xác nhận kiểm thử liên thông.
 
 **Kết luận chung:** Các kiểm thử Backend/API, đối chiếu KPI và CSV Export đã có kết quả đạt trong phạm vi kiểm thử được ghi nhận. Hai chỉ tiêu hiệu năng PERF-01 và PERF-02 đạt trên máy An nhưng chưa đạt trên máy Vũ. Chưa đủ cơ sở kết luận toàn bộ hệ thống N4.6 đã hoàn thành nghiệm thu do kiểm thử Frontend và tích hợp toàn hệ thống chưa được xác nhận.
+
 ---
 
 ## 12. Lịch sử cập nhật
@@ -466,6 +532,16 @@ Verifier kiểm tra tập region_code tại từng mốc thời gian, số mốc
 Môi trường: LEGION-5-PRO-HOANG-VU; 100 lần đo mỗi endpoint.
 
 Dữ liệu: SIM-4G-2026-10.
+
+- Ngày chạy: 26/12/2026.
+- Thời điểm ghi log: 09:18.
+- Môi trường: Server local trên Windows.
+- Quy mô dữ liệu: 34 tỉnh, 168 phường, 996 cell, 4 KPI, 720 giờ.
+- Số endpoint: 11.
+- Tổng số request đo: 1.100.
+- Số request lỗi: 0.
+- HEAD tại thời điểm benchmark: `5e0d236169c364e0f1ebc44ef66889fa7c147106`.
+- Lệnh: `uv run python .\\scripts\\bench_api.py 100`.
 
 | Endpoint | p50 (ms) | p95 (ms) | Max (ms) | Errors |
 |---|---:|---:|---:|---:|
