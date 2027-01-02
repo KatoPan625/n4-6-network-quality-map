@@ -571,3 +571,52 @@ Hai mục tiêu trên chưa đạt ngưỡng p50 đề xuất khi đo trên máy
 ### Ghi chú
 
 Các trường hợp missing, invalid, no_positive_traffic, traffic = 0 và sai lệch sau làm tròn sẽ tiếp tục được hoàn thiện ở PR tiếp theo.
+---
+
+## 13. Kiểm thử chức năng đợt 1 — Issue #53
+
+- **Ngày kiểm thử:** 02/01/2027
+- **Người thực hiện:** Vũ (Data/QA)
+- **Nhánh:** `test/issue-53-nghiem-thu-chuc-nang`
+- **Commit được kiểm thử:** `d1ac6adfed77100bbb880fa3645191a9dd7759a5`
+- **Frontend:** Vite tại `http://127.0.0.1:5173/`
+- **Backend:** API tại `http://127.0.0.1:8000/`
+- **Nguồn dữ liệu:** Môi trường Issue #47 lượt 1.
+- **Phương pháp:** Kiểm thử thủ công trên giao diện và xác nhận kết quả từ người thực hiện.
+
+### 13.1. Kết quả kiểm thử giao diện
+
+| Hạng mục | Nội dung đã kiểm tra | Kết quả ghi nhận |
+|---|---|---|
+| Giao diện | Frontend khởi chạy và hiển thị | Đã xác nhận đạt |
+| Bản đồ | Hiển thị chất lượng CSSR cấp phường | Đã xác nhận đạt |
+| Chi tiết khu vực | Phường 25747: chuỗi thời gian, đơn vị, thời điểm cập nhật, phương pháp tính | Đã xác nhận đạt |
+| Dữ liệu thiếu | Không chuyển dữ liệu thiếu thành giá trị 0 trong màn hình chi tiết | Đã xác nhận đạt |
+| Rankings | Thứ tự CSSR, giá trị, cảnh báo partial và thao tác chọn vùng để zoom | Đã xác nhận đạt |
+| Comparison | Giá trị A/B, chênh lệch B−A và xử lý thiếu dữ liệu một phía | Đã xác nhận đạt |
+| CSV Export | Đơn vị, updated_at, quality_level, dữ liệu thiếu để trống và hiển thị tiếng Việt | Đã xác nhận đạt |
+| CSV Export | Kiểm tra khoảng thời gian không hợp lệ | Đã xác nhận đạt |
+| API lỗi | Dừng API có kiểm soát và quan sát giao diện hiển thị thông báo lỗi | Đã xác nhận đạt |
+
+
+### 13.2. Vấn đề cần xác nhận nghiệp vụ
+
+| Nội dung | Hiện trạng | Việc cần thực hiện |
+|---|---|---|
+| `calculation_method` trong CSV | CSV hiện chưa có cột phương pháp tính theo quyết định thiết kế Issue #19 | Chờ Đạt xác nhận có cần bổ sung cột hay chấp nhận thiết kế hiện tại |
+| Đối chiếu CSV với API | Đã kiểm tra hiển thị và các trường dữ liệu trên giao diện tải xuống | Cần hoàn tất đối chiếu nội dung CSV với `/api/v1/kpi-values` |
+| Nghiệm thu 4 KPI | Chưa kiểm tra đầy đủ cả 4 KPI trên mọi bề mặt giao diện | Tiếp tục hoàn thiện bảng nghiệm thu theo Issue #53 |
+
+### 13.3. Phạm vi chưa được kết luận hoàn thành
+
+- Chưa xác nhận đủ 48 ô trong ma trận 4 KPI × 4 tiêu chí × 3 bề mặt.
+- Chưa kết luận toàn bộ các KPI đều hiển thị đúng trên bản đồ, chi tiết và CSV.
+- Chưa hoàn tất kiểm thử toàn bộ ba khu vực theo yêu cầu đối chiếu của Issue #53.
+- Chưa có xác nhận nghiệp vụ của Đạt về `calculation_method` trong CSV.
+- Chưa kết luận hoàn thành nghiệm thu chức năng đợt 1.
+
+### 13.4. Kết luận tạm thời
+
+Issue #53 đã bắt đầu được kiểm thử thủ công trên giao diện sau khi PR #75 được hợp nhất vào `main`.
+
+Các chức năng bản đồ CSSR cấp phường, chi tiết phường 25747, Rankings, Comparison, CSV Export, kiểm tra khoảng thời gian không hợp lệ và trạng thái lỗi API đã được người thực hiện xác nhận đạt trong quá trình kiểm thử.
