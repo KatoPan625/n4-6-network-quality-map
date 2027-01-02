@@ -57,6 +57,41 @@ def test_hour_rows_match_kpi_values():
     assert at20["25747"]["status"] == "partial"
 
 
+def test_csv_distinguishes_zero_traffic_from_missing():
+    params = {
+        "level": "ward",
+        "period_type": "hour",
+        "from": "2026-10-02",
+        "to": "2026-10-02",
+        "region": "25750",
+    }
+    traffic_rows = rows_of(export(kpi="traffic", **params))
+    traffic_at20 = next(r for r in traffic_rows if r["period"] == "2026-10-02T20:00:00+07:00")
+    assert float(traffic_at20["value"]) == 0.0
+    assert traffic_at20["status"] == "ok"
+    assert traffic_at20["reason"] == ""
+
+    cssr_rows = rows_of(export(kpi="cssr", **params))
+    cssr_at20 = next(r for r in cssr_rows if r["period"] == "2026-10-02T20:00:00+07:00")
+    assert cssr_at20["value"] == ""
+    assert cssr_at20["status"] == "ok"
+    assert cssr_at20["reason"] == "no_positive_traffic"
+
+    missing_rows = rows_of(
+        export(
+            kpi="traffic",
+            level="province",
+            period_type="hour",
+            **{"from": "2026-10-02", "to": "2026-10-02"},
+            region="01",
+        )
+    )
+    missing_at20 = next(r for r in missing_rows if r["period"] == "2026-10-02T20:00:00+07:00")
+    assert missing_at20["value"] == ""
+    assert missing_at20["status"] == "missing"
+    assert missing_at20["reason"] == ""
+
+
 def test_bad_params():
     assert export(**{"from": "2026-10-01"}).status_code == 422
     assert export(**{"from": "2026-10-03", "to": "2026-10-01"}).status_code == 422

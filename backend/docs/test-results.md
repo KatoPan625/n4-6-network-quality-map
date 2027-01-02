@@ -5,8 +5,8 @@
 - **Người phụ trách:** Vũ – Data/QA
 - **Người review kỹ thuật:** An
 - **Người review nghiệp vụ:** Đạt
-- **Phiên bản:** 1.2
-- **Ngày cập nhật:** 12/12/2026
+- **Phiên bản:** 1.4
+- **Ngày cập nhật:** 27/12/2026
 
 ---
 
@@ -27,7 +27,7 @@ Các tiêu chí và kịch bản kiểm thử chi tiết được quy định t�
 | Hạng mục | Kết quả đã ghi nhận | Trạng thái |
 |---|---:|---|
 | QA dữ liệu mô phỏng | 41/41 PASS (lần chạy 11/12) | PASS |
-| Pytest | 50/50 PASS (12/12) | PASS |
+| Pytest | 61/61 PASS (27/12) | PASS |
 | Bruno | 17/17 Tests PASS, 56/56 Assertions PASS (26/12) | PASS |
 | Ruff check | All checks passed! (12/12) | PASS |
 | Ruff format | 25 files already formatted (12/12) | PASS |
@@ -155,44 +155,109 @@ Minh chứng:
 
 ## 5. Đối chiếu kết quả tính KPI
 
-Mục tiêu là đối chiếu kết quả API với phép tính độc lập từ dữ liệu nguồn.
+Đã xác minh độc lập kết quả tổng hợp KPI từ dữ liệu cell-level với API.
 
-### 5.1. Kết quả kiểm tra
+Script `scripts/verify_issue40_reconciliation.py` đọc dữ liệu KPI cell trực tiếp từ PostgreSQL, tự tính kết quả tổng hợp và gọi API `/api/v1/kpi-values` để đối chiếu.
 
-Ngày chạy: 12/12/2026.
+**Phạm vi gồm 4 trường hợp đại diện**, mỗi trường hợp kiểm tra đủ 4 KPI (`cssr`, `service_drop_all`, `user_throughput`, `traffic`):
 
-| API | Số trường hợp | Kết quả |
-|---|---:|---|
-| `/kpi-values` | 6 | 6/6 không sai lệch |
-| `/compare` | 3 | 3/3 không sai lệch |
-| `/regions/{code}/kpis` | 3 | 3/3 không sai lệch |
-| `/rankings` | 3 | 3/3 không sai lệch |
-| **Tổng cộng** | **15** | **15/15 không sai lệch** |
+| Trường hợp | Nguồn | Khu vực | Thời điểm |
+|---|---|---|---|
+| 1 | `SIM-4G-2026-10` | Phường 25750 | 15/10/2026 20:00 |
+| 2 | `SIM-4G-2026-10` | Phường 25750 | 15/10/2026 23:00 |
+| 3 | `SIM-4G-2026-10` | Tỉnh 79 | 15/10/2026 20:00 |
+| 4 | `BE-SAMPLE` | Phường 25747 | 02/10/2026 20:00 |
 
-- Tổng số trường hợp: 15.
-- Số trường hợp sai lệch: 0.
-- Exit code: 0.
-- Kết luận: PASS.
+| Chỉ tiêu | Kết quả |
+|---|---:|
+| Số trường hợp | 16 |
+| PASS | 16 |
+| FAIL | 0 |
+| Sai lệch ghi nhận | 0 |
+| Exit code | 0 |
+| Kết luận | PASS |
 
-### 5.2. Phạm vi đối chiếu
+**Phương pháp đối chiếu:**
 
-Kiểm tra hai nguồn dữ liệu `BE-SAMPLE` và `SIM-4G-2026-10`, ở cấp phường và tỉnh, theo giờ và ngày.
-
-Các nội dung được kiểm tra:
-
-- Traffic được tổng hợp bằng phép SUM.
+- `traffic` được tính bằng SUM.
 - Ba KPI chất lượng được tính bằng trung bình có trọng số Traffic.
-- Xử lý dữ liệu thiếu và dữ liệu không hợp lệ.
-- Đối chiếu kết quả giữa dữ liệu cell và API.
-- Đối chiếu các trường hợp Rankings.
+- So sánh giá trị độc lập với API trong sai số cho phép của script.
+- Kiểm tra thêm `status`, `reason`, `cells_reported` và `cells_total`.
 
-### 5.3. Công cụ và minh chứng
+Phiên bản dữ liệu mô phỏng: `sim-4g-v1.1` đối với nguồn `SIM-4G-2026-10`; nguồn `BE-SAMPLE` được kiểm tra riêng.
 
-- Script: `scripts/verify_aggregation.py`.
-- Log: `evidence/verify_aggregation.txt`.
-- Log cảnh báo: `evidence/verify_aggregation_warnings.txt`.
+**Ví dụ tính toán 1 – SIM-4G-2026-10, phường 25750, CSSR, 15/10/2026 20:00**
 
-**Kết luận:** 15/15 trường hợp đối chiếu không ghi nhận sai lệch.
+Dữ liệu cell nguồn:
+
+| Cell | CSSR | Traffic |
+|---|---:|---:|
+| Cell 1 | 89.151300 | 1.535400 |
+| Cell 2 | 87.481900 | 1.025000 |
+
+Kết quả tính độc lập:
+
+- Tử số có trọng số: `226.551853520000`.
+- Mẫu số có trọng số: `2.560400`.
+- Kết quả độc lập: `88.48299231370098422121543509`.
+- Kết quả API: `88.48299231370099`.
+- Sai lệch tuyệt đối: khoảng `5.78e-15`.
+
+Công thức:
+
+`(89.151300 x 1.535400 + 87.481900 x 1.025000) / 2.560400`
+
+**Ví dụ tính toán 2 – BE-SAMPLE, phường 25747, CSSR, 02/10/2026 20:00**
+
+Dữ liệu cell nguồn:
+
+| Cell | CSSR | Traffic | Trạng thái đầu vào CSSR |
+|---|---:|---:|---|
+| Cell 1 | NULL | 2.505300 | missing |
+| Cell 2 | 97.927500 | 1.572500 | ok |
+
+Kết quả tính độc lập:
+
+- Tử số có trọng số: `153.990993750000`.
+- Mẫu số có trọng số: `1.572500`.
+- Kết quả độc lập: `97.927500`.
+- Kết quả API: `97.9275`.
+- Trạng thái khu vực: `partial`.
+- `cells_reported`: 1/2.
+
+Công thức:
+
+`(97.927500 x 1.572500) / 1.572500 = 97.927500`
+
+Giá trị CSSR bị thiếu được loại khỏi phép tính có trọng số. Traffic tương ứng cũng không được đưa vào mẫu số CSSR.
+
+**Các phép tính KPI bổ sung của BE-SAMPLE tại cùng phường và thời điểm:**
+
+| KPI | Tử số có trọng số / SUM | Mẫu số | Kết quả độc lập |
+|---|---:|---:|---:|
+| service_drop_all | 4.835220270000 | 4.077800 | 1.185742378243170336946392663 |
+| user_throughput | 126.595927080000 | 4.077800 | 31.04515353376820834763843249 |
+| traffic | SUM = 4.077800 | N/A | 4.077800 |
+
+**Quy tắc tính toán và đối chiếu:**
+
+- `traffic` được tổng hợp bằng SUM.
+- `cssr`, `service_drop_all` và `user_throughput` sử dụng trung bình có trọng số Traffic.
+- Chỉ các đầu vào KPI hợp lệ và Traffic hợp lệ mới được đưa vào phép tính có trọng số; chỉ Traffic dương được tính vào mẫu số có trọng số.
+- Không làm tròn trước khi so sánh.
+- Script sử dụng sai số tuyệt đối cho phép `0.000001`.
+- Đối chiếu API cũng kiểm tra `status`, `reason`, `cells_reported` và `cells_total`.
+
+**Phiên bản phương pháp dữ liệu được xác minh trong PostgreSQL:**
+
+| Source | method_version | is_default |
+|---|---|---|
+| `SIM-4G-2026-10` | `sim-4g-v1.1` | true |
+| `BE-SAMPLE` | `be-sample` | false |
+
+Minh chứng: `evidence/verify_issue40_reconciliation_20261226.txt`.
+
+Các ví dụ trên minh họa phép tính đại diện, không có nghĩa là đã kiểm thử vét cạn mọi khu vực, thời điểm hoặc trạng thái chất lượng dữ liệu.
 
 ## 6. Kiểm thử CSV Export
 
@@ -270,7 +335,7 @@ Các kiểm tra đã thực hiện xác nhận:
 
 **Trạng thái: PASS đối với các tiêu chí CSV đã kiểm tra.**
 
-Chưa ghi nhận phép đối chiếu độc lập toàn bộ nội dung CSV với endpoint `/kpi-values`; không xem đây là tiêu chí đã hoàn thành.
+Đối chiếu độc lập toàn bộ dữ liệu CSV với API `/kpi-values` được thực hiện riêng tại phần xác minh Issue #40 bên dưới.
 
 ## 7. Frontend và kiểm thử tích hợp
 
@@ -321,24 +386,18 @@ Cập nhật kết quả kiểm thử frontend và tích hợp sau khi thực hi
 | GET `/regions/79/kpis` – 30 ngày | 10,3 | 12,4 | 22,1 | 0 |
 | GET `/compare` – ngày, tỉnh | 9,0 | 11,1 | 12,8 | 0 |
 
-### 8.3. Đối chiếu mục tiêu
+### 8.3. Đối chiếu mục tiêu giữa hai máy
 
-| Endpoint | Mục tiêu p50 | Thực tế p50 | Đánh giá |
-|---|---:|---:|---|
-| `/regions` cấp tỉnh | ≤17 ms | 19,9 ms | Chưa đạt |
-| `/regions` cấp phường | ≤5,7 ms | 7,7 ms | Chưa đạt |
+Mục tiêu p50 đề xuất: 17 ms cho tỉnh và 5,7 ms cho phường.
 
-**Lưu ý về môi trường đo:**
+| Máy đo | Ngày đo | Province p50 | Ward p50 | Đánh giá |
+|---|---|---:|---:|---|
+| Máy An | 24/12/2026 | 15,5 ms | 5,3 ms | Đạt cả hai mục tiêu |
+| Máy Vũ | 26/12/2026 | 19,5 ms | 8,5 ms | Chưa đạt cả hai mục tiêu |
 
-Benchmark được thực hiện trên Windows với môi trường local. Việc sử dụng `localhost` có thể phát sinh thêm độ trễ do quá trình phân giải địa chỉ IPv6 (`::1`). Có thể thử sử dụng `127.0.0.1` trong lần benchmark tiếp theo để đối chiếu.
+Kết quả được ghi nhận riêng theo từng máy. Không dùng kết quả của máy này để thay thế kết quả của máy kia.
 
-Do đó, cần phân biệt độ trễ đo được trong môi trường thử nghiệm với hiệu năng thực tế của endpoint. Công cụ `bench_api.py` có thể được cải tiến trong đợt kiểm thử tiếp theo.
-
-Hai endpoint trên chưa đáp ứng mục tiêu p50 trong kế hoạch kiểm thử.
-
-Các endpoint còn lại được ghi nhận làm baseline. Chưa tự kết luận đạt hoặc không đạt do chưa có ngưỡng nghiệm thu tương ứng được xác nhận.
-
-**Kết luận hiệu năng:** Đã hoàn thành đo baseline trong môi trường lab, không có request lỗi. Cần tiếp tục phân tích và tối ưu hai endpoint `/regions` cấp tỉnh và cấp phường, sau đó chạy benchmark lại để đánh giá.
+**Kết luận:** Hai chỉ tiêu p50 đạt trên máy An, chưa đạt trên máy Vũ. Cần tiếp tục theo dõi và tối ưu hiệu năng trên môi trường máy Vũ.
 
 Log: `evidence/bench_baseline.txt`.
 
@@ -348,8 +407,8 @@ Log: `evidence/bench_baseline.txt`.
 
 | ID | Mô tả | Mức độ | Người phụ trách | Trạng thái |
 |---|---|---|---|---|
-| PERF-01 | p50 API `/regions` cấp tỉnh là 19,9 ms, vượt mục tiêu 17 ms | Cần theo dõi | Backend | Chưa xử lý |
-| PERF-02 | p50 API `/regions` cấp phường là 7,7 ms, vượt mục tiêu 5,7 ms | Cần theo dõi | Backend | Chưa xử lý |
+| PERF-01 | p50 API `/regions` cấp tỉnh: mục tiêu 17 ms; máy An 15,5 ms; máy Vũ 19,5 ms | Cần theo dõi | Backend | Đạt trên máy An, chưa đạt trên máy Vũ |
+| PERF-02 | p50 API `/regions` cấp phường: mục tiêu 5,7 ms; máy An 5,3 ms; máy Vũ 8,5 ms | Cần theo dõi | Backend | Đạt trên máy An, chưa đạt trên máy Vũ |
 | TECH-01 | Pytest xuất hiện StarletteDeprecationWarning khi sử dụng httpx với TestClient | Thấp | Backend | Đã ghi nhận |
 
 Chưa ghi nhận lỗi làm thất bại các lần chạy QA, Pytest, Bruno và đối chiếu tổng hợp đã nêu trong tài liệu.
@@ -392,28 +451,27 @@ Các minh chứng frontend và video demo tích hợp sẽ được bổ sung sa
 
 ## 11. Kết luận
 
-Tại ngày 26/12/2026, tài liệu được cập nhật thêm kết quả Bruno API; các kết quả kiểm thử trước đó vẫn giữ theo ngày chạy và minh chứng tương ứng:
+Tại ngày 27/12/2026, các kết quả kiểm thử và đối chiếu được ghi nhận như sau:
 
-- QA dữ liệu mô phỏng: 41/41 PASS (lần chạy đã ghi nhận ngày 11/12).
-- Pytest: 50/50 PASS, 1 cảnh báo.
-- Bruno: 17/17 Tests PASS, 56/56 Assertions PASS, exit code 0 (chạy ngày 26/12).
+- QA dữ liệu mô phỏng: 41/41 PASS (lần chạy ngày 11/12).
+- Pytest: 61/61 PASS (27/12), có 1 cảnh báo `StarletteDeprecationWarning`.
+- Bruno: 17/17 Tests PASS, 56/56 Assertions PASS (26/12).
 - Ruff check: PASS.
-- Ruff format: PASS, 25 files đã đúng định dạng.
-- Đối chiếu độc lập: 15/15 trường hợp không có sai lệch.
-- Rankings: đã kiểm tra qua Bruno và script đối chiếu độc lập.
-- CSV Export: PASS đối với các tiêu chí cấu trúc, định dạng, dữ liệu thiếu, dữ liệu partial và thứ tự dòng đã kiểm tra.
-- Benchmark: 7 endpoint, 700 request đo, không có request lỗi.
+- Ruff format: PASS.
+- Đối chiếu KPI tổng hợp độc lập: 16/16 trường hợp PASS.
+- CSV Export: 43.740/43.740 dòng đối chiếu khớp với API `/kpi-values`, không có dòng trùng hoặc sai lệch.
+- Benchmark API: 11 endpoint, 1.100 request, 0 request lỗi (26/12).
+
+**Đánh giá hiệu năng:**
+
+- PERF-01 – API `/regions` cấp tỉnh: đạt mục tiêu p50 trên máy An (15,5 ms), chưa đạt trên máy Vũ (19,5 ms).
+- PERF-02 – API `/regions` cấp phường: đạt mục tiêu p50 trên máy An (5,3 ms), chưa đạt trên máy Vũ (8,5 ms).
 
 Các hạng mục chưa hoàn tất:
+- Frontend: chưa xác nhận kiểm thử giao diện thực tế.
+- Tích hợp toàn hệ thống: chưa xác nhận kiểm thử liên thông.
 
-- Frontend: cần xác nhận kiểm thử giao diện thực tế.
-- Tích hợp toàn hệ thống: cần thực hiện kiểm thử liên thông.
-- CSV Export: chưa thực hiện đối chiếu độc lập toàn bộ nội dung với `/kpi-values`.
-- Hiệu năng: cần tiếp tục tối ưu hai endpoint `/regions` cấp tỉnh và cấp phường.
-
-Benchmark hiện tại cho thấy hai chỉ tiêu p50 của API `/regions` cấp tỉnh và cấp phường chưa đạt mục tiêu trong kế hoạch.
-
-**Kết luận chung:** Các kiểm thử backend/API, đối chiếu dữ liệu và CSV Export trong phạm vi đã thực hiện đều có kết quả đạt và có minh chứng. Tuy nhiên, chưa đủ cơ sở để kết luận toàn bộ hệ thống N4.6 đã hoàn thành kiểm thử nghiệm thu do frontend và kiểm thử tích hợp toàn hệ thống vẫn chưa được xác nhận.
+**Kết luận chung:** Các kiểm thử Backend/API, đối chiếu KPI và CSV Export đã có kết quả đạt trong phạm vi kiểm thử được ghi nhận. Hai chỉ tiêu hiệu năng PERF-01 và PERF-02 đạt trên máy An nhưng chưa đạt trên máy Vũ. Chưa đủ cơ sở kết luận toàn bộ hệ thống N4.6 đã hoàn thành nghiệm thu do kiểm thử Frontend và tích hợp toàn hệ thống chưa được xác nhận.
 
 ---
 
@@ -425,3 +483,91 @@ Benchmark hiện tại cho thấy hai chỉ tiêu p50 của API `/regions` cấp
 | 1.1 | 11/12/2026 | Cập nhật kết quả QA 41/41, Pytest 30/30, Bruno 11/11, Ruff, benchmark, Git history và danh sách minh chứng thực tế |
 | 1.2 | 12/12/2026 | Cập nhật Pytest 50/50, Bruno 15/15, Ruff, đối chiếu độc lập 15/15, Rankings và kết quả kiểm thử CSV Export |
 | 1.3 | 26/12/2026 | Cập nhật Bruno 17/17 Tests, 56/56 Assertions; bổ sung kiểm thử trạng thái partial theo giờ và ngày; lưu log Issue #40 |
+| 1.4 | 27/12/2026 | Bổ sung KPI reconciliation 16/16, CSV 43.740/43.740, Pytest 61/61, Ruff và benchmark API. |
+
+---
+
+## Cập nhật kết quả xác minh Issue #40 – PR #75
+
+**Ngày cập nhật:** 27/12/2026
+
+### 1. Kết quả kiểm thử
+
+| Hạng mục | Kết quả | Trạng thái |
+|---|---:|---|
+| Pytest backend | 61/61 passed | PASS |
+| Ruff check | All checks passed | PASS |
+| Ruff format | 29 files already formatted | PASS |
+| Bruno API collection | 17/17 tests, 56/56 assertions | PASS |
+| KPI reconciliation độc lập | 16/16 | PASS |
+| CSV đối chiếu với API | 43.740/43.740 dòng | PASS |
+
+Pytest có 1 cảnh báo StarletteDeprecationWarning liên quan đến httpx và TestClient. Cảnh báo không làm thất bại kiểm thử.
+
+### 2. Đối chiếu KPI tổng hợp
+
+Đã xác minh độc lập kết quả tổng hợp KPI từ dữ liệu cell-level với API.
+
+Kết quả: **16/16 trường hợp PASS**.
+
+### 3. Đối chiếu CSV Export
+
+| Chỉ tiêu | Kết quả |
+|---|---:|
+| Phạm vi kiểm tra | 6 |
+| Số lượt export | 24 |
+| Số API calls | 540 |
+| Số mốc thời gian dự kiến mỗi phạm vi | 135 |
+| Số dòng dữ liệu CSV | 43.740 |
+| Số dòng đối chiếu thành công | 43.740 |
+| Dòng CSV trùng lặp | 0 |
+| Lỗi đối chiếu | 0 |
+
+**Kết luận: PASS – 43.740/43.740 dòng khớp API.**
+
+Verifier kiểm tra tập region_code tại từng mốc thời gian, số mốc dự kiến, dữ liệu thiếu, dữ liệu thừa, bản ghi trùng và giá trị KPI.
+
+### 4. Benchmark API
+
+Môi trường: LEGION-5-PRO-HOANG-VU; 100 lần đo mỗi endpoint.
+
+Dữ liệu: SIM-4G-2026-10.
+
+- Ngày chạy: 26/12/2026.
+- Thời điểm ghi log: 09:18.
+- Môi trường: Server local trên Windows.
+- Quy mô dữ liệu: 34 tỉnh, 168 phường, 996 cell, 4 KPI, 720 giờ.
+- Số endpoint: 11.
+- Tổng số request đo: 1.100.
+- Số request lỗi: 0.
+- HEAD tại thời điểm benchmark: `5e0d236169c364e0f1ebc44ef66889fa7c147106`.
+- Lệnh: `uv run python .\\scripts\\bench_api.py 100`.
+
+| Endpoint | p50 (ms) | p95 (ms) | Max (ms) | Errors |
+|---|---:|---:|---:|---:|
+| GET /regions – province | 19.5 | 24.1 | 28.2 | 0 |
+| GET /regions – ward | 8.5 | 9.8 | 15.3 | 0 |
+| GET /kpi-values – hour, ward | 11.5 | 13.5 | 14.8 | 0 |
+| GET /kpi-values – day, ward | 10.9 | 13.1 | 15.4 | 0 |
+| GET /regions/79/kpis – 720 hours | 65.3 | 74.6 | 89.2 | 0 |
+| GET /regions/79/kpis – 30 days | 9.7 | 11.5 | 14.2 | 0 |
+| GET /compare – day, province | 8.5 | 9.8 | 10.3 | 0 |
+| GET /rankings – ward, 30 days | 83.5 | 106.6 | 124.9 | 0 |
+| GET /rankings – province, 30 days | 21.9 | 24.1 | 27.9 | 0 |
+| GET /exports – 30 days, ward | 156.3 | 172.7 | 206.1 | 0 |
+| GET /exports – hour, province, 1 day | 37.0 | 42.5 | 56.0 | 0 |
+
+Tổng cộng: **1.100 requests, 0 errors**.
+
+### 5. Đánh giá mục tiêu hiệu năng
+
+| Mã | Endpoint | Mục tiêu p50 | Thực tế p50 | Đánh giá |
+|---|---|---:|---:|---|
+| PERF-01 | GET /regions – province | 17 ms | 19,5 ms | Đạt trên máy An, chưa đạt trên máy Vũ |
+| PERF-02 | GET /regions – ward | 5,7 ms | 8,5 ms | Đạt trên máy An, chưa đạt trên máy Vũ |
+
+Hai mục tiêu trên chưa đạt ngưỡng p50 đề xuất khi đo trên máy Vũ. Các endpoint benchmark còn lại không ghi nhận lỗi trong 100 lần đo mỗi endpoint.
+
+### Ghi chú
+
+Các trường hợp missing, invalid, no_positive_traffic, traffic = 0 và sai lệch sau làm tròn sẽ tiếp tục được hoàn thiện ở PR tiếp theo.
