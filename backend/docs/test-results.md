@@ -339,23 +339,68 @@ Các kiểm tra đã thực hiện xác nhận:
 
 ## 7. Frontend và kiểm thử tích hợp
 
+### 7.1. Kết quả kiểm thử giao diện và đối chiếu API
+
+**Đợt kiểm tra bổ sung ngày 02/01/2027**
+
+- Người kiểm tra: An.
+- Người cập nhật tài liệu: Vũ (Data/QA).
+- Commit được kiểm tra: `d1ac6ad` (main).
+- Nguồn dữ liệu: `SIM-4G-2026-10` và `BE-SAMPLE`.
+- Môi trường: máy An.
+- Cách kiểm tra: thay đổi bộ lọc trên giao diện, đối chiếu màu sắc, nội dung và giá trị hiển thị với API.
+
+| Mã ca / Hạng mục | Phạm vi kiểm tra | Kết quả |
+|---|---|---|
+| UI-01, UI-07 | Màu và số liệu từng vùng; 7 cấu hình KPI, giờ/ngày, tỉnh/phường, nguồn dữ liệu; 908 lượt vùng đối chiếu `/kpi-values` | Đạt – khớp hết |
+| UI-02, UI-03, UI-04 | BE-SAMPLE lúc 20:00 ngày 02/10: phường 25747 partial, phường 25760 có cell invalid, Hà Nội missing, phường 25750 không có traffic | Đạt – trạng thái chính xác, dữ liệu thiếu không hiển thị thành 0 |
+| UI-05 | Chi tiết phường 25750 lúc 20:00 ngày 15/10; CSSR 88,48%, mức kém; biểu đồ thể hiện sự cố | Đạt |
+| UI-06 – So sánh (#50) | 4 cặp mốc thời gian, 404 dòng; tính lại B − A từ `/kpi-values`; thiếu một bên hiển thị `—` | Đạt – khớp hết |
+| Xếp hạng (#51) | 3 cấu hình, 80 dòng; thứ tự, giá trị, mức chất lượng, số giờ kém; bấm dòng để phóng bản đồ; traffic không hỗ trợ xếp hạng | Đạt |
+| Xuất CSV (#46) | 4 file tải từ giao diện, 9.900 dòng đối chiếu `/kpi-values`; kiểm tra BOM, dữ liệu thiếu để trống, khoảng ngày sai | Đạt – khớp hết |
+| UI-08 – Xử lý lỗi API | API chậm, giả lập 503, tắt API thật; thử lại sau khi bật API | Đạt một phần – chức năng báo lỗi và thử lại hoạt động, còn lỗi hiển thị HTML 502 |
+| Giao diện điện thoại | Kích thước 375 × 812; bản đồ, xếp hạng, so sánh, xuất CSV | Đạt – không tràn ngang |
+
+Phân chia môi trường kiểm tra:
+- UI-01 đến UI-05 và UI-07: chạy bằng `npm run dev`.
+- So sánh, xếp hạng, xuất CSV, giao diện điện thoại và kiểm tra tắt API: chạy trên bản Docker dựng từ `main`, cổng 8080.
+
+### 7.2. Lỗi phát hiện cần theo dõi
+
+**FE-API-502 – Hiển thị nguyên HTML lỗi 502 khi API không khả dụng**
+
+- Người phát hiện: An.
+- Ngày phát hiện: 02/01/2027.
+- Môi trường: Docker, dựng từ main.
+- Bước tái hiện:
+  1. Dừng container `n46-api`.
+  2. Mở bảng xếp hạng hoặc bấm nút Tải CSV.
+  3. Quan sát thông báo lỗi trên giao diện.
+- Kết quả thực tế: giao diện hiển thị nguyên nội dung HTML `502 Bad Gateway` của nginx.
+- Kết quả mong đợi: hiển thị thông báo lỗi thân thiện, không hiển thị mã HTML hoặc nội dung phản hồi thô.
+- Nguyên nhân được ghi nhận: `parseErrorDetail` và `fetchRankings` trong `frontend/src/api/client.js` xử lý nội dung phản hồi không phải JSON chưa phù hợp.
+- Ảnh hưởng: không làm sai dữ liệu, nhưng trải nghiệm xử lý lỗi chưa đạt.
+- Trạng thái: cần tạo issue riêng và phân công người phụ trách.
+
+### 7.3. Các nội dung còn chưa hoàn thành
+
 | Nội dung | Trạng thái |
 |---|---|
-| Hiển thị bản đồ theo khu vực trên frontend | PLANNED |
-| Hiển thị chất lượng KPI | PLANNED |
-| Lọc theo thời gian và KPI | PLANNED |
-| Hiển thị chi tiết tỉnh/phường | PLANNED |
-| Kiểm tra dữ liệu Frontend so với API | PLANNED |
-| Kiểm tra luồng dữ liệu toàn hệ thống | PLANNED |
+| Bảng nghiệm thu 4 KPI × 4 tiêu chí tại bản đồ, màn chi tiết và CSV | 43 PASS, 5 KHÔNG ÁP DỤNG, 0 CHỜ XÁC NHẬN |
+| Lưu CSV thật bằng trình duyệt và mở bằng Excel | PLANNED |
+| Dựng và kiểm tra trên máy khác theo Issue #52 | PLANNED |
+| Thiết kế CSV không có cột `calculation_method` theo Issue #19 | Đã xác định theo thiết kế; không yêu cầu bổ sung cột |
+| Tạo issue riêng cho lỗi hiển thị HTML 502 | Chưa thực hiện |
 
-Đã có ảnh preview dữ liệu bản đồ phường được dựng từ API:
+**Lưu ý:** Kết quả ở trên do An thực hiện trên máy An và Vũ cập nhật lại tài liệu. Không dùng các kết quả này để khẳng định Vũ đã trực tiếp chạy lại toàn bộ kiểm thử.
+
+Các kết quả kiểm thử này bổ sung cho Issue #40. Sau khi An kiểm tra bổ sung 19 ô ngày 02/01/2027, ma trận tại mục 13.2 có 43 ô PASS, 5 ô KHÔNG ÁP DỤNG và 0 ô CHỜ XÁC NHẬN.
+
+Ảnh preview dữ liệu bản đồ phường từ API ở đợt trước:
 
 `evidence/2026-12-11_e2e_ward_map_preview.png`
 
-Ảnh này là preview từ dữ liệu API, không phải ảnh chụp xác nhận frontend đã tích hợp hoàn chỉnh.
-
-Cập nhật kết quả kiểm thử frontend và tích hợp sau khi thực hiện kiểm thử thực tế.
-
+Ảnh preview này không thay thế ảnh chụp xác nhận các kiểm thử giao diện trong đợt 02/01/2027.
 ## 8. Hiệu năng
 
 ### 8.1. Điều kiện benchmark
@@ -571,3 +616,106 @@ Hai mục tiêu trên chưa đạt ngưỡng p50 đề xuất khi đo trên máy
 ### Ghi chú
 
 Các trường hợp missing, invalid, no_positive_traffic, traffic = 0 và sai lệch sau làm tròn sẽ tiếp tục được hoàn thiện ở PR tiếp theo.
+---
+
+## 13. Kiểm thử chức năng đợt 1 — Issue #53
+
+- **Ngày kiểm thử:** 02/01/2027
+- **Người thực hiện:** Vũ (Data/QA)
+- **Nhánh:** `test/issue-53-nghiem-thu-chuc-nang`
+- **Commit được kiểm thử:** `d1ac6adfed77100bbb880fa3645191a9dd7759a5`
+- **Frontend:** Vite tại `http://127.0.0.1:5173/`
+- **Backend:** API tại `http://127.0.0.1:8000/`
+- **Nguồn dữ liệu ma trận:** SIM-4G-2026-10.
+- **Thời điểm kiểm tra ma trận:** Cấp phường, 20:00 ngày 15/10/2026 (+07).
+- **Phương pháp:** Kiểm thử thủ công trên giao diện và đối chiếu với API.
+
+### 13.1. Kết quả kiểm thử giao diện
+
+| Hạng mục | Nội dung đã kiểm tra | Kết quả ghi nhận |
+|---|---|---|
+| Giao diện | Frontend khởi chạy và hiển thị | Đã xác nhận đạt |
+| Bản đồ | Hiển thị chất lượng CSSR cấp phường | Đã xác nhận đạt |
+| Chi tiết khu vực | Phường 25747: chuỗi thời gian, đơn vị, thời điểm cập nhật, phương pháp tính | Đã xác nhận đạt |
+| Dữ liệu thiếu | Không chuyển dữ liệu thiếu thành giá trị 0 trong màn hình chi tiết | Đã xác nhận đạt |
+| Rankings | Thứ tự CSSR, giá trị, cảnh báo partial và thao tác chọn vùng để zoom | Đã xác nhận đạt |
+| Comparison | Giá trị A/B, chênh lệch B−A và xử lý thiếu dữ liệu một phía | Đã xác nhận đạt |
+| CSV Export | Đơn vị, updated_at, quality_level, dữ liệu thiếu để trống và hiển thị tiếng Việt | Đã xác nhận đạt |
+| CSV Export | Kiểm tra khoảng thời gian không hợp lệ | Đã xác nhận đạt |
+| API lỗi | Dừng API có kiểm soát và quan sát giao diện hiển thị thông báo lỗi | Đã xác nhận đạt |
+
+
+
+### 13.2. Ma trận nghiệm thu 4 KPI × 4 tiêu chí × 3 bề mặt
+
+Quy ước:
+- **PASS:** Có bằng chứng kiểm thử cho đúng KPI, tiêu chí và bề mặt.
+- **CHƯA KIỂM TRA:** Chưa có bằng chứng đủ cụ thể.
+- **CHỜ XÁC NHẬN:** Chờ xác nhận nghiệp vụ hoặc quyết định thiết kế.
+- **KHÔNG ÁP DỤNG:** Tiêu chí không áp dụng cho KPI hoặc bề mặt tương ứng theo thiết kế.
+
+| KPI | Bề mặt | Đơn vị | Thời điểm cập nhật | Chú giải màu / mức chất lượng | Phương pháp tính |
+|---|---|---|---|---|---|
+| `cssr` | Bản đồ | PASS | PASS | PASS | PASS |
+| `cssr` | Chi tiết | PASS | PASS | PASS | PASS |
+| `cssr` | CSV | PASS | PASS | PASS | KHÔNG ÁP DỤNG |
+| `service_drop_all` | Bản đồ | PASS | PASS | PASS | PASS |
+| `service_drop_all` | Chi tiết | PASS | PASS | PASS | PASS |
+| `service_drop_all` | CSV | PASS | PASS | PASS | KHÔNG ÁP DỤNG |
+| `user_throughput` | Bản đồ | PASS | PASS | PASS | PASS |
+| `user_throughput` | Chi tiết | PASS | PASS | PASS | PASS |
+| `user_throughput` | CSV | PASS | PASS | PASS | KHÔNG ÁP DỤNG |
+| `traffic` | Bản đồ | PASS | PASS | PASS | PASS |
+| `traffic` | Chi tiết | PASS | PASS | PASS | PASS |
+| `traffic` | CSV | PASS | PASS | KHÔNG ÁP DỤNG | KHÔNG ÁP DỤNG |
+
+**Căn cứ ghi nhận:**
+
+- Bản đồ: Vũ xác nhận đã kiểm tra đủ 4 KPI theo 4 tiêu chí trên giao diện bản đồ. Các ô trong ma trận được đánh dấu PASS theo bằng chứng kiểm thử tương ứng.
+- Chi tiết: Vũ xác nhận đã kiểm tra cả 4 KPI tại phường 25747 về đơn vị, thời điểm cập nhật và phương pháp tính.
+- CSV: Vũ xác nhận đã kiểm tra cả 4 KPI về đơn vị, `updated_at`, `quality_level` và dữ liệu thiếu để trống.
+- `calculation_method` trong CSV: theo thiết kế đã thống nhất tại Issue #19, CSV không có cột riêng cho phương pháp tính. Không xem việc thiếu cột này là lỗi; phương pháp tính được đối chiếu qua API và giao diện.
+
+**Tổng hợp trạng thái ma trận (02/01/2027):**
+
+| Trạng thái | Số ô | Tỷ lệ |
+|---|---:|---:|
+| PASS | 43 | 89,58% |
+| KHÔNG ÁP DỤNG | 5 | 10,42% |
+| CHỜ XÁC NHẬN | 0 | 0% |
+| **Tổng cộng** | **48** | **100%** |
+
+Ma trận có 43 ô PASS, 5 ô KHÔNG ÁP DỤNG và 0 ô CHỜ XÁC NHẬN.
+
+### 13.3. Vấn đề cần xác nhận nghiệp vụ
+
+| Nội dung | Hiện trạng | Việc cần thực hiện |
+|---|---|---|
+| `calculation_method` trong CSV | Issue #19 xác định CSV không có cột riêng cho phương pháp tính | Không yêu cầu bổ sung cột; theo xác nhận của Đạt, 4 ô tiêu chí phương pháp tính trên bề mặt CSV được đánh dấu KHÔNG ÁP DỤNG |
+| Đối chiếu CSV với API | 9.900 dòng CSV ở mục 7.1 và 43.740 dòng trong kết quả Issue #40 đã khớp API | Đã hoàn thành đối chiếu theo bằng chứng hiện có |
+| Nghiệm thu 4 KPI | 43 PASS, 5 KHÔNG ÁP DỤNG, 0 CHỜ XÁC NHẬN | Không còn ô chờ xác nhận trong ma trận |
+
+### 13.4. Phạm vi còn tiếp tục theo dõi
+
+Ma trận nghiệm thu 48 ô có 43 PASS, 5 KHÔNG ÁP DỤNG và 0 CHỜ XÁC NHẬN. Các công việc ngoài phạm vi ma trận còn tiếp tục theo dõi:
+
+- Hoàn tất lưu CSV thực tế bằng trình duyệt và mở kiểm tra bằng Excel nếu chưa có bằng chứng riêng.
+- Dựng và kiểm tra trên máy khác theo Issue #52.
+- Tạo issue riêng và theo dõi lỗi hiển thị HTML 502 khi API không khả dụng.
+
+### 13.5. Kết luận nghiệm thu chức năng đợt 1
+
+Issue #53 đã được kiểm thử chức năng đợt 1 theo ma trận 4 KPI × 4 tiêu chí × 3 bề mặt.
+
+Kết quả ma trận:
+- 43 ô PASS.
+- 1 ô KHÔNG ÁP DỤNG: `traffic` × CSV × chú giải màu / mức chất lượng.
+- 4 ô KHÔNG ÁP DỤNG: phương pháp tính trên CSV của 4 KPI, theo xác nhận nghiệp vụ của Đạt.
+
+An đã kiểm tra bổ sung 19 ô trước đó chưa có bằng chứng vào ngày 02/01/2027 trên nguồn `SIM-4G-2026-10`, cấp phường, lúc 20:00 ngày 15/10/2026. Kết quả kiểm tra của An được ghi riêng tại mục 7, không xem là kiểm thử trực tiếp của Vũ.
+
+Đối với `traffic`, KPI không có ngưỡng chất lượng nên `quality_level` để trống là đúng thiết kế; tiêu chí này được đánh dấu KHÔNG ÁP DỤNG. Bốn ô phương pháp tính trên CSV được đánh dấu KHÔNG ÁP DỤNG theo xác nhận của Đạt.
+
+Đối chiếu CSV với API đã có bằng chứng: 9.900 dòng tại mục 7.1 và 43.740 dòng trong kết quả Issue #40 khớp API.
+
+**Kết luận:** Ma trận nghiệm thu đợt 1 có 43 PASS, 5 KHÔNG ÁP DỤNG và 0 CHỜ XÁC NHẬN. Các công việc ngoài phạm vi ma trận tiếp tục được theo dõi riêng tại mục 13.4.
